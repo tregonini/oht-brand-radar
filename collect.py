@@ -29,7 +29,7 @@ rows_to_insert.append({
 # 3. Signal B: Fanatics OHT Visibility Snapshot (via ZenRows)
 fanatics_url = "https://www.fanatics.com/?query=OHT&_ref=p-XLP:m-SEARCH"
 try:
-resp = requests.get(
+    resp = requests.get(
         "https://api.zenrows.com/v1/",
         params={
             "apikey": os.environ["ZENROWS_API_KEY"].strip(),
