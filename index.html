@@ -404,8 +404,8 @@
     }
 
     async function loadLiveSignals() {
-      if (SUPABASE_PUBLISHABLE_KEY === "PASTE_YOUR_SB_PUBLISHABLE_KEY_HERE") {
-        setStatus(false, "sb_publishable_aGU_Hf8GG2mosCmbv7XKhw_hc05G54v");
+      if (SUPABASE_PUBLISHABLE_KEY === "sb_publishable_aGU_Hf8GG2mosCmbv7XKhw_hc05G54v") {
+        setStatus(false, "Replace PASTE_YOUR_SB_PUBLISHABLE_KEY_HERE in index.html with your sb_publishable_ key.");
         return;
       }
       setStatus(true, "Loading latest signals from Supabase…");
