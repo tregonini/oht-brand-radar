@@ -34,11 +34,24 @@
     </div>
   </header>
 
-  <main class="max-w-6xl mx-auto px-4 py-8 space-y-8">
+  <main class="max-w-6xl mx-auto px-4 py-8 space-y-6">
 
-    <!-- KPI Row (Pulse Score + 4 Core Metrics) -->
+    <!-- Board Snapshot Context Strip (Static Baseline from Internal Reports) -->
+    <section class="bg-slate-900/70 border border-slate-800 rounded-xl px-5 py-3 flex flex-wrap items-center justify-between gap-4 text-xs">
+      <div class="flex items-center gap-2">
+        <span class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-400 font-semibold uppercase tracking-wide">Board Snapshot</span>
+        <span class="text-slate-400">Internal report baseline</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+        <div><span class="text-slate-400">All-Time Grants:</span> <span class="font-semibold text-slate-100">$6.34M</span></div>
+        <div><span class="text-slate-400">FY '27 Grants (Nov 13):</span> <span class="font-semibold text-emerald-400">$70,500</span></div>
+        <div><span class="text-slate-400">IG Collabs (Oct '26):</span> <span class="font-semibold text-slate-100">35</span></div>
+        <div><span class="text-slate-400">Newsletter Open Rate:</span> <span class="font-semibold text-slate-100">49%</span></div>
+      </div>
+    </section>
+
+    <!-- KPI Row (Pulse Score + 4 Core Live Metrics) -->
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-      <!-- Composite Pulse Score Card -->
       <div class="bg-gradient-to-br from-slate-900 to-slate-800 border border-sky-500/40 rounded-xl p-5 flex flex-col justify-between">
         <div>
           <p class="text-xs uppercase tracking-wider text-sky-400 font-semibold">OHT Pulse Score</p>
@@ -58,7 +71,7 @@
       <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
         <p class="text-xs uppercase tracking-wider text-slate-400">Google News Mentions</p>
         <p class="text-3xl font-bold mt-2 text-sky-400" id="kpi-news">—</p>
-        <p class="text-xs text-slate-500 mt-1" id="kpi-news-meta">Latest RSS snapshot</p>
+        <p class="text-xs text-slate-500 mt-1">Latest RSS snapshot</p>
       </div>
 
       <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
@@ -82,7 +95,6 @@
 
     <!-- Chart + Leaderboard Grid -->
     <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <!-- Trend Chart (2/3 width on desktop) -->
       <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-xl p-6">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
@@ -95,7 +107,6 @@
         </div>
       </div>
 
-      <!-- Top Partner Schools & Teams Leaderboard (1/3 width on desktop) -->
       <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 flex flex-col">
         <div class="mb-4">
           <h2 class="text-base font-semibold">Top Partner Schools &amp; Teams</h2>
@@ -104,6 +115,20 @@
         <div id="leaderboard-list" class="space-y-3 flex-1 overflow-y-auto pr-1 max-h-72">
           <p class="text-xs text-slate-500">Loading leaderboard…</p>
         </div>
+      </div>
+    </section>
+
+    <!-- Expansion Radar: 9 Target White-Space States -->
+    <section class="bg-slate-900 border border-slate-800 rounded-xl p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <h2 class="text-base font-semibold">Expansion Radar — 9 Target States</h2>
+          <p class="text-xs text-slate-400">White-space states sought for future OHT grants (DE, HI, NV, NM, OH, OR, RI, SD, WV)</p>
+        </div>
+        <span class="text-xs text-slate-500">Google News RSS signal</span>
+      </div>
+      <div id="expansion-grid" class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-3">
+        <p class="col-span-full text-xs text-slate-500">Waiting for expansion_radar rows…</p>
       </div>
     </section>
 
@@ -153,17 +178,12 @@
     let allRows = [];
 
     function formatDateShort(isoString) {
-      const d = new Date(isoString);
-      return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+      return new Date(isoString).toLocaleDateString("en-US", { month: "short", day: "numeric" });
     }
 
     function formatDateTime(isoString) {
-      const d = new Date(isoString);
-      return d.toLocaleString("en-US", {
-        month: "short",
-        day: "numeric",
-        hour: "numeric",
-        minute: "2-digit"
+      return new Date(isoString).toLocaleString("en-US", {
+        month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
       });
     }
 
@@ -171,21 +191,22 @@
       const customNames = {
         unh: "UNH (New Hampshire)",
         nhl_bruins: "Boston Bruins",
+        unc_charlotte: "UNC Charlotte",
+        texas_am: "Texas A&M",
+        warriors_hockey: "Warriors Hockey",
         oht_awards: "OHT Awards",
-        brand_overall: "OHT Overall"
+        brand_overall: "OHT Overall",
+        state_de: "DE", state_hi: "HI", state_nv: "NV",
+        state_nm: "NM", state_oh: "OH", state_or: "OR",
+        state_ri: "RI", state_sd: "SD", state_wv: "WV"
       };
       if (customNames[slug]) return customNames[slug];
-      return slug
-        .split("_")
-        .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-        .join(" ");
+      return slug.split("_").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
     }
 
     function setStatus(ok, message) {
-      const dot = document.getElementById("status-dot");
-      const text = document.getElementById("status-text");
-      dot.className = "inline-block w-2.5 h-2.5 rounded-full " + (ok ? "bg-emerald-400" : "bg-rose-400");
-      text.textContent = message;
+      document.getElementById("status-dot").className = "inline-block w-2.5 h-2.5 rounded-full " + (ok ? "bg-emerald-400" : "bg-rose-400");
+      document.getElementById("status-text").textContent = message;
     }
 
     function getLatestValue(rows, source, metricName) {
@@ -194,12 +215,8 @@
     }
 
     function getMetricAverage(rows, source, metricName) {
-      const vals = rows
-        .filter(r => r.source === source && r.metric_name === metricName)
-        .map(r => Number(r.metric_value))
-        .filter(v => !isNaN(v));
-      if (!vals.length) return null;
-      return vals.reduce((a, b) => a + b, 0) / vals.length;
+      const vals = rows.filter(r => r.source === source && r.metric_name === metricName).map(r => Number(r.metric_value)).filter(v => !isNaN(v));
+      return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
     }
 
     function computePulseScore(rows) {
@@ -209,41 +226,32 @@
         { source: "fanatics", metric: "in_carts_badges", weight: 0.25 },
         { source: "fanatics", metric: "low_stock_items", weight: 0.10 }
       ];
-
-      let weightedSum = 0;
-      let totalWeight = 0;
-
+      let weightedSum = 0, totalWeight = 0;
       weights.forEach(item => {
         const latest = getLatestValue(rows, item.source, item.metric);
         const avg = getMetricAverage(rows, item.source, item.metric);
         if (latest !== null && avg !== null) {
           const ratio = avg === 0 ? (latest > 0 ? 2 : 1) : latest / avg;
-          const componentScore = Math.min(100, Math.max(0, ratio * 50));
-          weightedSum += componentScore * item.weight;
+          weightedSum += Math.min(100, Math.max(0, ratio * 50)) * item.weight;
           totalWeight += item.weight;
         }
       });
-
-      if (totalWeight === 0) return null;
-      return Math.round(weightedSum / totalWeight);
+      return totalWeight === 0 ? null : Math.round(weightedSum / totalWeight);
     }
 
     function populateDropdowns(rows) {
       const sourceSelect = document.getElementById("filter-source");
       const entitySelect = document.getElementById("filter-entity");
-      const currentSource = sourceSelect.value;
-      const currentEntity = entitySelect.value;
+      const curSource = sourceSelect.value, curEntity = entitySelect.value;
 
       const sources = [...new Set(rows.map(r => r.source))].sort();
       const entities = [...new Set(rows.map(r => r.entity))].sort();
 
-      sourceSelect.innerHTML = `<option value="all">All Sources</option>` +
-        sources.map(s => `<option value="${s}">${s}</option>`).join("");
-      entitySelect.innerHTML = `<option value="all">All Entities</option>` +
-        entities.map(e => `<option value="${e}">${formatEntityName(e)}</option>`).join("");
+      sourceSelect.innerHTML = `<option value="all">All Sources</option>` + sources.map(s => `<option value="${s}">${s}</option>`).join("");
+      entitySelect.innerHTML = `<option value="all">All Entities</option>` + entities.map(e => `<option value="${e}">${formatEntityName(e)}</option>`).join("");
 
-      if (sources.includes(currentSource)) sourceSelect.value = currentSource;
-      if (entities.includes(currentEntity)) entitySelect.value = currentEntity;
+      if (sources.includes(curSource)) sourceSelect.value = curSource;
+      if (entities.includes(curEntity)) entitySelect.value = curEntity;
     }
 
     function filterByEntity(entitySlug) {
@@ -256,82 +264,73 @@
       const container = document.getElementById("leaderboard-list");
       const excluded = new Set(["brand_overall", "oht_awards"]);
       const latestByEntity = {};
-
-      // rows are ordered newest-first, so the first hit per entity is its latest snapshot
       rows.forEach(row => {
-        if (
-          row.source === "google_news" &&
-          row.metric_name === "rss_mentions" &&
-          !excluded.has(row.entity) &&
-          !(row.entity in latestByEntity)
-        ) {
+        if (row.source === "google_news" && row.metric_name === "rss_mentions" && !excluded.has(row.entity) && !(row.entity in latestByEntity)) {
           latestByEntity[row.entity] = Number(row.metric_value);
         }
       });
-
-      const entries = Object.entries(latestByEntity)
-        .sort((a, b) => b[1] - a[1]);
-
+      const entries = Object.entries(latestByEntity).sort((a, b) => b[1] - a[1]);
       if (!entries.length) {
-        container.innerHTML = `<p class="text-xs text-slate-500">No partner school/team Google News rows yet. Run your updated collect.py to populate.</p>`;
+        container.innerHTML = `<p class="text-xs text-slate-500">No partner Google News rows yet.</p>`;
         return;
       }
-
       const maxVal = Math.max(...entries.map(e => e[1]), 1);
-      const selectedEntity = document.getElementById("filter-entity").value;
-
+      const selected = document.getElementById("filter-entity").value;
       container.innerHTML = entries.map(([slug, count], idx) => {
         const pct = Math.round((count / maxVal) * 100);
-        const isActive = selectedEntity === slug;
         const barColor = idx === 0 ? "bg-emerald-400" : idx <= 2 ? "bg-sky-400" : "bg-slate-500";
         return `
-          <button
-            onclick="filterByEntity('${slug}')"
-            class="w-full text-left p-2 rounded-lg transition ${isActive ? "bg-sky-500/15 ring-1 ring-sky-500/50" : "hover:bg-slate-800/60"}"
-          >
+          <button onclick="filterByEntity('${slug}')" class="w-full text-left p-2 rounded-lg transition ${selected === slug ? "bg-sky-500/15 ring-1 ring-sky-500/50" : "hover:bg-slate-800/60"}">
             <div class="flex items-center justify-between text-xs mb-1">
-              <span class="font-medium text-slate-200 truncate">
-                <span class="text-slate-500 mr-1.5">${idx + 1}.</span>${formatEntityName(slug)}
-              </span>
+              <span class="font-medium text-slate-200 truncate"><span class="text-slate-500 mr-1.5">${idx + 1}.</span>${formatEntityName(slug)}</span>
               <span class="font-mono font-semibold text-slate-100 ml-2">${count}</span>
             </div>
             <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
               <div class="h-full ${barColor} transition-all duration-500" style="width: ${pct}%"></div>
             </div>
-          </button>
-        `;
+          </button>`;
+      }).join("");
+    }
+
+    function renderExpansionRadar(rows) {
+      const container = document.getElementById("expansion-grid");
+      const states = ["state_de", "state_hi", "state_nv", "state_nm", "state_oh", "state_or", "state_ri", "state_sd", "state_wv"];
+      const latest = {};
+      rows.forEach(row => {
+        if (row.source === "expansion_radar" && !(row.entity in latest)) {
+          latest[row.entity] = Number(row.metric_value);
+        }
+      });
+
+      container.innerHTML = states.map(slug => {
+        const val = slug in latest ? latest[slug] : null;
+        const active = val !== null && val > 0;
+        const badgeStyle = active
+          ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300"
+          : "bg-slate-950/60 border-slate-800 text-slate-400";
+        return `
+          <button onclick="filterByEntity('${slug}')" class="rounded-lg border p-3 text-center transition hover:border-sky-500/50 ${badgeStyle}">
+            <p class="text-xs font-bold tracking-wide">${formatEntityName(slug)}</p>
+            <p class="text-lg font-mono font-semibold mt-0.5">${val !== null ? val : "—"}</p>
+          </button>`;
       }).join("");
     }
 
     function renderKPIs(rows) {
-      const news = getLatestValue(rows, "google_news", "rss_mentions");
-      const sold = getLatestValue(rows, "fanatics", "sold_today_badges");
-      const carts = getLatestValue(rows, "fanatics", "in_carts_badges");
-      const lowStock = getLatestValue(rows, "fanatics", "low_stock_items");
-
-      document.getElementById("kpi-news").textContent = news !== null ? news : "—";
-      document.getElementById("kpi-sold").textContent = sold !== null ? sold : "—";
-      document.getElementById("kpi-carts").textContent = carts !== null ? carts : "—";
-      document.getElementById("kpi-lowstock").textContent = lowStock !== null ? lowStock : "—";
+      document.getElementById("kpi-news").textContent = getLatestValue(rows, "google_news", "rss_mentions") ?? "—";
+      document.getElementById("kpi-sold").textContent = getLatestValue(rows, "fanatics", "sold_today_badges") ?? "—";
+      document.getElementById("kpi-carts").textContent = getLatestValue(rows, "fanatics", "in_carts_badges") ?? "—";
+      document.getElementById("kpi-lowstock").textContent = getLatestValue(rows, "fanatics", "low_stock_items") ?? "—";
 
       const pulse = computePulseScore(rows);
       const pulseEl = document.getElementById("kpi-pulse");
       const pulseBar = document.getElementById("pulse-bar");
       const pulseMeta = document.getElementById("kpi-pulse-meta");
-
       if (pulse !== null) {
         pulseEl.textContent = pulse;
         pulseBar.style.width = `${pulse}%`;
-        if (pulse >= 65) {
-          pulseBar.className = "h-full bg-emerald-400 transition-all duration-500";
-          pulseMeta.textContent = "Above baseline • Rising signal";
-        } else if (pulse >= 40) {
-          pulseBar.className = "h-full bg-sky-400 transition-all duration-500";
-          pulseMeta.textContent = "Steady • Near baseline (50)";
-        } else {
-          pulseBar.className = "h-full bg-amber-400 transition-all duration-500";
-          pulseMeta.textContent = "Below baseline • Quieter day";
-        }
+        pulseBar.className = "h-full transition-all duration-500 " + (pulse >= 65 ? "bg-emerald-400" : pulse >= 40 ? "bg-sky-400" : "bg-amber-400");
+        pulseMeta.textContent = pulse >= 65 ? "Above baseline • Rising signal" : pulse >= 40 ? "Steady • Near baseline (50)" : "Below baseline • Quieter day";
       } else {
         pulseEl.textContent = "—";
         pulseBar.style.width = "0%";
@@ -342,59 +341,27 @@
     function renderChart(rows) {
       const sorted = [...rows].sort((a, b) => new Date(a.recorded_at) - new Date(b.recorded_at));
       const dateMap = {};
-
       sorted.forEach(row => {
         const day = formatDateShort(row.recorded_at);
-        if (!dateMap[day]) {
-          dateMap[day] = { rss_mentions: null, sold_today_badges: null, in_carts_badges: null };
-        }
-        if (row.metric_name in dateMap[day]) {
-          dateMap[day][row.metric_name] = Number(row.metric_value);
-        }
+        if (!dateMap[day]) dateMap[day] = { rss_mentions: null, sold_today_badges: null, in_carts_badges: null };
+        if (row.metric_name in dateMap[day]) dateMap[day][row.metric_name] = Number(row.metric_value);
       });
-
       const labels = Object.keys(dateMap);
       const ctx = document.getElementById("trendChart").getContext("2d");
       if (chartInstance) chartInstance.destroy();
-
       chartInstance = new Chart(ctx, {
         type: "line",
         data: {
           labels,
           datasets: [
-            {
-              label: "Google News RSS Mentions",
-              data: labels.map(d => dateMap[d].rss_mentions),
-              borderColor: "#38bdf8",
-              backgroundColor: "rgba(56, 189, 248, 0.15)",
-              tension: 0.3,
-              spanGaps: true
-            },
-            {
-              label: "Fanatics Sold Today",
-              data: labels.map(d => dateMap[d].sold_today_badges),
-              borderColor: "#34d399",
-              backgroundColor: "rgba(52, 211, 153, 0.15)",
-              tension: 0.3,
-              spanGaps: true
-            },
-            {
-              label: "Fanatics In Carts",
-              data: labels.map(d => dateMap[d].in_carts_badges),
-              borderColor: "#fbbf24",
-              backgroundColor: "rgba(251, 191, 36, 0.15)",
-              tension: 0.3,
-              spanGaps: true
-            }
+            { label: "Google News RSS Mentions", data: labels.map(d => dateMap[d].rss_mentions), borderColor: "#38bdf8", backgroundColor: "rgba(56,189,248,0.15)", tension: 0.3, spanGaps: true },
+            { label: "Fanatics Sold Today", data: labels.map(d => dateMap[d].sold_today_badges), borderColor: "#34d399", backgroundColor: "rgba(52,211,153,0.15)", tension: 0.3, spanGaps: true },
+            { label: "Fanatics In Carts", data: labels.map(d => dateMap[d].in_carts_badges), borderColor: "#fbbf24", backgroundColor: "rgba(251,191,36,0.15)", tension: 0.3, spanGaps: true }
           ]
         },
         options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          interaction: { mode: "index", intersect: false },
-          plugins: {
-            legend: { labels: { color: "#cbd5e1", font: { size: 12 } } }
-          },
+          responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+          plugins: { legend: { labels: { color: "#cbd5e1", font: { size: 12 } } } },
           scales: {
             x: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.1)" } },
             y: { beginAtZero: true, ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.1)" } }
@@ -406,12 +373,10 @@
     function renderTable(rows) {
       const tbody = document.getElementById("signals-table-body");
       document.getElementById("row-count").textContent = `${rows.length} rows`;
-
       if (!rows.length) {
         tbody.innerHTML = `<tr><td colspan="5" class="px-6 py-8 text-center text-slate-500">No rows match the selected filters.</td></tr>`;
         return;
       }
-
       tbody.innerHTML = rows.slice(0, 50).map(row => `
         <tr class="hover:bg-slate-800/40 transition">
           <td class="px-6 py-3 text-slate-300 whitespace-nowrap">${formatDateTime(row.recorded_at)}</td>
@@ -419,28 +384,22 @@
           <td class="px-6 py-3 text-slate-400">${formatEntityName(row.entity)}</td>
           <td class="px-6 py-3 text-slate-300">${row.metric_name}</td>
           <td class="px-6 py-3 text-right font-mono font-semibold text-slate-100">${row.metric_value}</td>
-        </tr>
-      `).join("");
+        </tr>`).join("");
     }
 
     function applyFilters() {
       const sourceVal = document.getElementById("filter-source").value;
       const entityVal = document.getElementById("filter-entity").value;
-
-      const filtered = allRows.filter(row => {
-        const matchSource = sourceVal === "all" || row.source === sourceVal;
-        const matchEntity = entityVal === "all" || row.entity === entityVal;
-        return matchSource && matchEntity;
-      });
-
-      const subParts = [];
-      subParts.push(sourceVal === "all" ? "all sources" : `source: ${sourceVal}`);
-      subParts.push(entityVal === "all" ? "all entities" : `entity: ${formatEntityName(entityVal)}`);
-      document.getElementById("chart-subtitle").textContent = `Showing ${subParts.join(" • ")}`;
-
+      const filtered = allRows.filter(row =>
+        (sourceVal === "all" || row.source === sourceVal) &&
+        (entityVal === "all" || row.entity === entityVal)
+      );
+      document.getElementById("chart-subtitle").textContent =
+        `Showing ${sourceVal === "all" ? "all sources" : `source: ${sourceVal}`} • ${entityVal === "all" ? "all entities" : `entity: ${formatEntityName(entityVal)}`}`;
       renderKPIs(filtered.length ? filtered : allRows);
       renderChart(filtered);
       renderLeaderboard(allRows);
+      renderExpansionRadar(allRows);
       renderTable(filtered);
     }
 
@@ -449,29 +408,21 @@
         setStatus(false, "sb_publishable_aGU_Hf8GG2mosCmbv7XKhw_hc05G54v");
         return;
       }
-
       setStatus(true, "Loading latest signals from Supabase…");
       const { data, error } = await supabaseClient
         .from("oht_signals")
         .select("*")
         .order("recorded_at", { ascending: false })
-        .limit(400);
+        .limit(500);
 
       if (error) {
-        console.error("Supabase error:", error);
         setStatus(false, `Error reading Supabase: ${error.message}`);
         return;
       }
-
       allRows = data || [];
       populateDropdowns(allRows);
       applyFilters();
-
-      if (allRows.length > 0) {
-        setStatus(true, `Connected • Last updated ${formatDateTime(allRows[0].recorded_at)}`);
-      } else {
-        setStatus(true, "Connected • Waiting for first rows");
-      }
+      setStatus(true, allRows.length ? `Connected • Last updated ${formatDateTime(allRows[0].recorded_at)}` : "Connected • Waiting for first rows");
     }
 
     loadLiveSignals();
