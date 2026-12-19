@@ -80,16 +80,30 @@
       </div>
     </section>
 
-    <!-- Trend Chart -->
-    <section class="bg-slate-900 border border-slate-800 rounded-xl p-6">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-        <div>
-          <h2 class="text-base font-semibold">Signal History Over Time</h2>
-          <p class="text-xs text-slate-400" id="chart-subtitle">Showing all sources and entities</p>
+    <!-- Chart + Leaderboard Grid -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- Trend Chart (2/3 width on desktop) -->
+      <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-xl p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-semibold">Signal History Over Time</h2>
+            <p class="text-xs text-slate-400" id="chart-subtitle">Showing all sources and entities</p>
+          </div>
+        </div>
+        <div class="h-72">
+          <canvas id="trendChart"></canvas>
         </div>
       </div>
-      <div class="h-72">
-        <canvas id="trendChart"></canvas>
+
+      <!-- Top Partner Schools & Teams Leaderboard (1/3 width on desktop) -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 flex flex-col">
+        <div class="mb-4">
+          <h2 class="text-base font-semibold">Top Partner Schools &amp; Teams</h2>
+          <p class="text-xs text-slate-400">Latest Google News mentions &bull; Click to filter</p>
+        </div>
+        <div id="leaderboard-list" class="space-y-3 flex-1 overflow-y-auto pr-1 max-h-72">
+          <p class="text-xs text-slate-500">Loading leaderboard…</p>
+        </div>
       </div>
     </section>
 
@@ -132,7 +146,7 @@
     // CONFIGURATION: Replace ONLY the key below with your sb_publishable_ key
     // =========================================================================
     const SUPABASE_URL = "https://dwradugkiwzwvhmifbqo.supabase.co";
-    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_aGU_Hf8GG2mosCmbv7XKhw_hc05G54v";
+    const SUPABASE_PUBLISHABLE_KEY = "PASTE_YOUR_SB_PUBLISHABLE_KEY_HERE";
 
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
     let chartInstance = null;
@@ -151,6 +165,20 @@
         hour: "numeric",
         minute: "2-digit"
       });
+    }
+
+    function formatEntityName(slug) {
+      const customNames = {
+        unh: "UNH (New Hampshire)",
+        nhl_bruins: "Boston Bruins",
+        oht_awards: "OHT Awards",
+        brand_overall: "OHT Overall"
+      };
+      if (customNames[slug]) return customNames[slug];
+      return slug
+        .split("_")
+        .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+        .join(" ");
     }
 
     function setStatus(ok, message) {
@@ -189,7 +217,6 @@
         const latest = getLatestValue(rows, item.source, item.metric);
         const avg = getMetricAverage(rows, item.source, item.metric);
         if (latest !== null && avg !== null) {
-          // Ratio centered at 50 (if latest == avg, score = 50; 2x avg = 100)
           const ratio = avg === 0 ? (latest > 0 ? 2 : 1) : latest / avg;
           const componentScore = Math.min(100, Math.max(0, ratio * 50));
           weightedSum += componentScore * item.weight;
@@ -213,10 +240,67 @@
       sourceSelect.innerHTML = `<option value="all">All Sources</option>` +
         sources.map(s => `<option value="${s}">${s}</option>`).join("");
       entitySelect.innerHTML = `<option value="all">All Entities</option>` +
-        entities.map(e => `<option value="${e}">${e}</option>`).join("");
+        entities.map(e => `<option value="${e}">${formatEntityName(e)}</option>`).join("");
 
       if (sources.includes(currentSource)) sourceSelect.value = currentSource;
       if (entities.includes(currentEntity)) entitySelect.value = currentEntity;
+    }
+
+    function filterByEntity(entitySlug) {
+      const entitySelect = document.getElementById("filter-entity");
+      entitySelect.value = entitySelect.value === entitySlug ? "all" : entitySlug;
+      applyFilters();
+    }
+
+    function renderLeaderboard(rows) {
+      const container = document.getElementById("leaderboard-list");
+      const excluded = new Set(["brand_overall", "oht_awards"]);
+      const latestByEntity = {};
+
+      // rows are ordered newest-first, so the first hit per entity is its latest snapshot
+      rows.forEach(row => {
+        if (
+          row.source === "google_news" &&
+          row.metric_name === "rss_mentions" &&
+          !excluded.has(row.entity) &&
+          !(row.entity in latestByEntity)
+        ) {
+          latestByEntity[row.entity] = Number(row.metric_value);
+        }
+      });
+
+      const entries = Object.entries(latestByEntity)
+        .sort((a, b) => b[1] - a[1]);
+
+      if (!entries.length) {
+        container.innerHTML = `<p class="text-xs text-slate-500">No partner school/team Google News rows yet. Run your updated collect.py to populate.</p>`;
+        return;
+      }
+
+      const maxVal = Math.max(...entries.map(e => e[1]), 1);
+      const selectedEntity = document.getElementById("filter-entity").value;
+
+      container.innerHTML = entries.map(([slug, count], idx) => {
+        const pct = Math.round((count / maxVal) * 100);
+        const isActive = selectedEntity === slug;
+        const barColor = idx === 0 ? "bg-emerald-400" : idx <= 2 ? "bg-sky-400" : "bg-slate-500";
+        return `
+          <button
+            onclick="filterByEntity('${slug}')"
+            class="w-full text-left p-2 rounded-lg transition ${isActive ? "bg-sky-500/15 ring-1 ring-sky-500/50" : "hover:bg-slate-800/60"}"
+          >
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="font-medium text-slate-200 truncate">
+                <span class="text-slate-500 mr-1.5">${idx + 1}.</span>${formatEntityName(slug)}
+              </span>
+              <span class="font-mono font-semibold text-slate-100 ml-2">${count}</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full ${barColor} transition-all duration-500" style="width: ${pct}%"></div>
+            </div>
+          </button>
+        `;
+      }).join("");
     }
 
     function renderKPIs(rows) {
@@ -332,7 +416,7 @@
         <tr class="hover:bg-slate-800/40 transition">
           <td class="px-6 py-3 text-slate-300 whitespace-nowrap">${formatDateTime(row.recorded_at)}</td>
           <td class="px-6 py-3"><span class="px-2 py-0.5 rounded bg-slate-800 text-xs font-medium text-slate-200">${row.source}</span></td>
-          <td class="px-6 py-3 text-slate-400">${row.entity}</td>
+          <td class="px-6 py-3 text-slate-400">${formatEntityName(row.entity)}</td>
           <td class="px-6 py-3 text-slate-300">${row.metric_name}</td>
           <td class="px-6 py-3 text-right font-mono font-semibold text-slate-100">${row.metric_value}</td>
         </tr>
@@ -351,17 +435,18 @@
 
       const subParts = [];
       subParts.push(sourceVal === "all" ? "all sources" : `source: ${sourceVal}`);
-      subParts.push(entityVal === "all" ? "all entities" : `entity: ${entityVal}`);
+      subParts.push(entityVal === "all" ? "all entities" : `entity: ${formatEntityName(entityVal)}`);
       document.getElementById("chart-subtitle").textContent = `Showing ${subParts.join(" • ")}`;
 
       renderKPIs(filtered.length ? filtered : allRows);
       renderChart(filtered);
+      renderLeaderboard(allRows);
       renderTable(filtered);
     }
 
     async function loadLiveSignals() {
       if (SUPABASE_PUBLISHABLE_KEY === "PASTE_YOUR_SB_PUBLISHABLE_KEY_HERE") {
-        setStatus(false, "Replace PASTE_YOUR_SB_PUBLISHABLE_KEY_HERE in index.html with your sb_publishable_ key.");
+        setStatus(false, "sb_publishable_aGU_Hf8GG2mosCmbv7XKhw_hc05G54v");
         return;
       }
 
@@ -370,7 +455,7 @@
         .from("oht_signals")
         .select("*")
         .order("recorded_at", { ascending: false })
-        .limit(300);
+        .limit(400);
 
       if (error) {
         console.error("Supabase error:", error);
