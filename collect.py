@@ -13,20 +13,67 @@ supabase = create_client(
 
 rows_to_insert = []
 
-# 2. Signal A: Google News RSS (Free, no API key needed)
-query = quote_plus('"Operation Hat Trick"')
-rss_url = f"https://news.google.com/rss/search?q={query}&hl=en-US&gl=US&ceid=US:en"
-feed = feedparser.parse(rss_url)
+# 2. Signal A: Google News RSS (Overall Brand + Key Partner Schools & Teams)
+# Format -> "entity_slug": "Google News search query"
+GOOGLE_NEWS_FEEDS = {
+    "brand_overall": '"Operation Hat Trick"',
+    "oht_awards": '"Operation Hat Trick" ("Excellence in Service" OR "award")',
+    "penn_state": '"Operation Hat Trick" "Penn State"',
+    "kentucky": '"Operation Hat Trick" "Kentucky"',
+    "florida_state": '"Operation Hat Trick" "Florida State"',
+    "michigan_state": '"Operation Hat Trick" "Michigan State"',
+    "clemson": '"Operation Hat Trick" "Clemson"',
+    "auburn": '"Operation Hat Trick" "Auburn"',
+    "arizona": '"Operation Hat Trick" "Arizona"',
+    "unh": '"Operation Hat Trick" ("New Hampshire" OR "UNH")',
+    "nhl_bruins": '("Operation Hat Trick" OR "OHT") "Bruins"',
+}
 
-rows_to_insert.append({
-    "source": "google_news",
-    "entity": "brand_overall",
-    "metric_name": "rss_mentions",
-    "metric_value": len(feed.entries),
-    "url": rss_url
-})
+for entity_name, search_query in GOOGLE_NEWS_FEEDS.items():
+    try:
+        encoded = quote_plus(search_query)
+        rss_url = f"https://news.google.com/rss/search?q={encoded}&hl=en-US&gl=US&ceid=US:en"
+        feed = feedparser.parse(rss_url)
+        count = len(feed.entries)
+        print(f"Google News [{entity_name}]: {count} entries")
 
-# 3. Signal B: Fanatics OHT Visibility Snapshot (via ZenRows mode="auto")
+        rows_to_insert.append({
+            "source": "google_news",
+            "entity": entity_name,
+            "metric_name": "rss_mentions",
+            "metric_value": count,
+            "url": rss_url
+        })
+    except Exception as e:
+        print(f"Google News [{entity_name}] error: {e}")
+
+# 3. Signal B: Reddit Mentions RSS (Graceful fallback if unavailable)
+reddit_query = quote_plus('"Operation Hat Trick" OR "OHT hat"')
+reddit_rss_url = f"https://www.reddit.com/search.rss?q={reddit_query}&sort=new"
+try:
+    reddit_resp = requests.get(
+        reddit_rss_url,
+        headers={"User-Agent": "oht-brand-radar/1.0 (nonprofit research tracker)"},
+        timeout=15
+    )
+    print(f"Reddit HTTP status: {reddit_resp.status_code}")
+    if reddit_resp.status_code == 200 and "<entry>" in reddit_resp.text:
+        reddit_feed = feedparser.parse(reddit_resp.text)
+        reddit_count = len(reddit_feed.entries)
+        print(f"Reddit [brand_overall]: {reddit_count} entries")
+        rows_to_insert.append({
+            "source": "reddit",
+            "entity": "brand_overall",
+            "metric_name": "rss_mentions",
+            "metric_value": reddit_count,
+            "url": reddit_rss_url
+        })
+    else:
+        print("Reddit RSS skipped (unavailable or returned no entries).")
+except Exception as e:
+    print(f"Reddit RSS fetch error: {e}")
+
+# 4. Signal C: Fanatics OHT Visibility Snapshot (via ZenRows mode="auto")
 fanatics_url = "https://www.fanatics.com/?query=OHT&_ref=p-XLP:m-SEARCH"
 try:
     resp = requests.get(
@@ -50,12 +97,6 @@ try:
     clean_text = re.sub(r"<[^>]+>", " ", text)
     clean_text = re.sub(r"\s+", " ", clean_text)
 
-    # Print sample snippets to verify exact badge wording
-    print("Sold snippets:", re.findall(r".{0,25}(?:sold today|bought).{0,25}", clean_text)[:5])
-    print("Cart snippets:", re.findall(r".{0,25}in \d+.*?cart.{0,25}", clean_text)[:5])
-    print("Low stock snippets:", re.findall(r".{0,20}(?:only \d+ left|almost gone).{0,20}", clean_text)[:5])
-
-    # Run regex against the cleaned text
     sold_matches = [int(n) for n in re.findall(r"(\d+)\+?\s*(?:sold|bought)\s*(?:today|in the last)", clean_text)]
     cart_raw = re.findall(r"(?:in\s+(\d+)\+?\s*carts?|(\d+)\+?\s*(?:people|shoppers).*?cart)", clean_text)
     cart_matches = [int(a or b) for a, b in cart_raw]
@@ -87,7 +128,7 @@ try:
 except Exception as e:
     print(f"Fanatics API fetch error: {e}")
 
-# 4. Write all collected signals to Supabase
+# 5. Write all collected signals to Supabase
 if rows_to_insert:
     response = supabase.table("oht_signals").insert(rows_to_insert).execute()
     print(f"Inserted {len(rows_to_insert)} rows into oht_signals.")
