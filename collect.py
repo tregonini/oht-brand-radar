@@ -7,8 +7,8 @@ from playwright.sync_api import sync_playwright
 
 # 1. Connect to Supabase
 supabase = create_client(
-    os.environ["SUPABASE_URL"],
-    os.environ["SUPABASE_SERVICE_KEY"]
+    os.environ["SUPABASE_URL"].strip(),
+    os.environ["SUPABASE_SERVICE_KEY"].strip()
 )
 
 rows_to_insert = []
