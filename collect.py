@@ -1,33 +1,5 @@
 import os
 import re
-import feedparser
-from urllib.parse import quote_plus
-from supabase import create_client
-from playwright.sync_api import sync_playwright
-
-# 1. Connect to Supabase
-supabase = create_client(
-    os.environ["SUPABASE_URL"].strip(),
-    os.environ["SUPABASE_SERVICE_KEY"].strip()
-)
-
-rows_to_insert = []
-
-# 2. Signal A: Google News RSS (Free, no API key needed)
-query = quote_plus('"Operation Hat Trick"')
-rss_url = f"https://news.google.com/rss/search?q={query}&hl=en-US&gl=US&ceid=US:en"
-feed = feedparser.parse(rss_url)
-
-rows_to_insert.append({
-    "source": "google_news",
-    "entity": "brand_overall",
-    "metric_name": "rss_mentions",
-    "metric_value": len(feed.entries),
-    "url": rss_url
-})
-
-import os
-import re
 import requests
 import feedparser
 from urllib.parse import quote_plus
@@ -85,12 +57,6 @@ try:
     ])
 except Exception as e:
     print(f"Fanatics API fetch error: {e}")
-
-# 4. Write all collected signals to Supabase
-if rows_to_insert:
-    response = supabase.table("oht_signals").insert(rows_to_insert).execute()
-    print(f"Inserted {len(rows_to_insert)} rows into oht_signals.")
-    print(f"Fanatics snapshot skipped/blocked: {e}")
 
 # 4. Write all collected signals to Supabase
 if rows_to_insert:
