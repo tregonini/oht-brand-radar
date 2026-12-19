@@ -26,23 +26,40 @@ rows_to_insert.append({
     "url": rss_url
 })
 
-# 3. Signal B: Fanatics OHT Visibility Snapshot (Playwright)
+# 3. Signal B: Fanatics OHT Visibility Snapshot (Playwright + Debug)
 fanatics_url = "https://www.fanatics.com/?query=OHT&_ref=p-XLP:m-SEARCH"
 try:
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
-        page = browser.new_page(
-            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+        browser = p.chromium.launch(
+            headless=True,
+            args=["--disable-blink-features=AutomationControlled"]
         )
-        page.goto(fanatics_url, wait_until="domcontentloaded", timeout=30000)
-        page.wait_for_timeout(4000)  # allow dynamic badges to render
+        context = browser.new_context(
+            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+            viewport={"width": 1280, "height": 900}
+        )
+        page = context.new_page()
+        page.goto(fanatics_url, wait_until="domcontentloaded", timeout=45000)
+        page.wait_for_timeout(6000)
+        page.mouse.wheel(0, 1500)  # trigger lazy-loaded badges
+        page.wait_for_timeout(2000)
+
+        title = page.title()
         text = page.inner_text("body").lower()
         browser.close()
 
-    # Count urgency badges like "12 sold today" or "in 5 carts"
-    sold_matches = [int(n) for n in re.findall(r"(\d+)\s+sold\s+today", text)]
-    cart_matches = [int(n) for n in re.findall(r"in\s+(\d+)\s+carts?", text)]
-    low_stock_count = len(re.findall(r"only\s+\d+\s+left", text))
+    # Debug output visible in GitHub Actions logs
+    print("=== FANATICS DEBUG ===")
+    print("Page title:", title)
+    print("Body length:", len(text))
+    print("Body preview (first 800 chars):", text[:800].replace("\n", " | "))
+    print("======================")
+
+    # Broader regex matching for urgency badge variations
+    sold_matches = [int(n) for n in re.findall(r"(\d+)\+?\s*(?:sold|bought)\s*(?:today|in the last)", text)]
+    cart_raw = re.findall(r"(?:in\s+(\d+)\+?\s*carts?|(\d+)\+?\s*(?:people|shoppers).*?cart)", text)
+    cart_matches = [int(a or b) for a, b in cart_raw]
+    low_stock_count = len(re.findall(r"only\s+\d+\s+left|almost\s+gone", text))
 
     rows_to_insert.extend([
         {
