@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OHT Brand Radar — Live Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+
+  <!-- Header -->
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-10">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400" id="status-dot"></span>
+          <h1 class="text-xl font-bold tracking-tight">Operation Hat Trick — Brand Radar</h1>
+        </div>
+        <p class="text-xs text-slate-400 mt-0.5" id="status-text">Connecting to Supabase…</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="loadLiveSignals()" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
+          Refresh Data
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-8 space-y-8">
+
+    <!-- KPI Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+        <p class="text-xs uppercase tracking-wider text-slate-400">Google News Mentions</p>
+        <p class="text-3xl font-bold mt-2 text-sky-400" id="kpi-news">—</p>
+        <p class="text-xs text-slate-500 mt-1" id="kpi-news-meta">Latest RSS snapshot</p>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+        <p class="text-xs uppercase tracking-wider text-slate-400">Fanatics "Sold Today"</p>
+        <p class="text-3xl font-bold mt-2 text-emerald-400" id="kpi-sold">—</p>
+        <p class="text-xs text-slate-500 mt-1">Sum of visible badges</p>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+        <p class="text-xs uppercase tracking-wider text-slate-400">Fanatics "In Carts"</p>
+        <p class="text-3xl font-bold mt-2 text-amber-400" id="kpi-carts">—</p>
+        <p class="text-xs text-slate-500 mt-1">Sum of active cart badges</p>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+        <p class="text-xs uppercase tracking-wider text-slate-400">Low Stock Items</p>
+        <p class="text-3xl font-bold mt-2 text-rose-400" id="kpi-lowstock">—</p>
+        <p class="text-xs text-slate-500 mt-1">"Only X left" count</p>
+      </div>
+    </section>
+
+    <!-- Trend Chart -->
+    <section class="bg-slate-900 border border-slate-800 rounded-xl p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <h2 class="text-base font-semibold">Signal History Over Time</h2>
+          <p class="text-xs text-slate-400">Daily snapshots logged automatically from GitHub Actions</p>
+        </div>
+      </div>
+      <div class="h-72">
+        <canvas id="trendChart"></canvas>
+      </div>
+    </section>
+
+    <!-- Recent Raw Snapshots Table -->
+    <section class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-semibold">Recent Supabase Rows</h2>
+          <p class="text-xs text-slate-400">Latest 50 records from <code class="text-slate-300">oht_signals</code></p>
+        </div>
+        <span class="text-xs text-slate-500" id="row-count">0 rows</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-950/60 text-xs uppercase text-slate-400 border-b border-slate-800">
+            <tr>
+              <th class="px-6 py-3">Date / Time</th>
+              <th class="px-6 py-3">Source</th>
+              <th class="px-6 py-3">Entity</th>
+              <th class="px-6 py-3">Metric</th>
+              <th class="px-6 py-3 text-right">Value</th>
+            </tr>
+          </thead>
+          <tbody id="signals-table-body" class="divide-y divide-slate-800/70">
+            <tr>
+              <td colspan="5" class="px-6 py-8 text-center text-slate-500">Loading live signals…</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="text-xs text-slate-500 text-center pb-6">
+      Operation Hat Trick Brand Radar &bull; Powered by Supabase &amp; GitHub Actions
+    </footer>
+  </main>
+
+  <script>
+    // =========================================================================
+    // CONFIGURATION: Replace ONLY the key below with your sb_publishable_ key
+    // =========================================================================
+    const SUPABASE_URL = "https://dwradugkiwzwvhmifbqo.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_aGU_Hf8GG2mosCmbv7XKhw_hc05G54v";
+
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    let chartInstance = null;
+
+    function formatDateShort(isoString) {
+      const d = new Date(isoString);
+      return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    }
+
+    function formatDateTime(isoString) {
+      const d = new Date(isoString);
+      return d.toLocaleString("en-US", {
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit"
+      });
+    }
+
+    function setStatus(ok, message) {
+      const dot = document.getElementById("status-dot");
+      const text = document.getElementById("status-text");
+      dot.className = "inline-block w-2.5 h-2.5 rounded-full " + (ok ? "bg-emerald-400" : "bg-rose-400");
+      text.textContent = message;
+    }
+
+    function getLatestValue(rows, source, metricName) {
+      const match = rows.find(r => r.source === source && r.metric_name === metricName);
+      return match ? match.metric_value : "—";
+    }
+
+    function renderChart(rows) {
+      // Group rows chronologically by date
+      const sorted = [...rows].sort((a, b) => new Date(a.recorded_at) - new Date(b.recorded_at));
+      const dateMap = {};
+
+      sorted.forEach(row => {
+        const day = formatDateShort(row.recorded_at);
+        if (!dateMap[day]) {
+          dateMap[day] = { rss_mentions: null, sold_today_badges: null, in_carts_badges:
