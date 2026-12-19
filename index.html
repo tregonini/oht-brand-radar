@@ -150,4 +150,123 @@
       sorted.forEach(row => {
         const day = formatDateShort(row.recorded_at);
         if (!dateMap[day]) {
-          dateMap[day] = { rss_mentions: null, sold_today_badges: null, in_carts_badges:
+          dateMap[day] = { rss_mentions: null, sold_today_badges: null, in_carts_badges: null };
+        }
+        if (row.metric_name in dateMap[day]) {
+          dateMap[day][row.metric_name] = Number(row.metric_value);
+        }
+      });
+
+      const labels = Object.keys(dateMap);
+      const newsData = labels.map(d => dateMap[d].rss_mentions);
+      const soldData = labels.map(d => dateMap[d].sold_today_badges);
+      const cartsData = labels.map(d => dateMap[d].in_carts_badges);
+
+      const ctx = document.getElementById("trendChart").getContext("2d");
+      if (chartInstance) chartInstance.destroy();
+
+      chartInstance = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels,
+          datasets: [
+            {
+              label: "Google News RSS Mentions",
+              data: newsData,
+              borderColor: "#38bdf8",
+              backgroundColor: "rgba(56, 189, 248, 0.15)",
+              tension: 0.3,
+              spanGaps: true
+            },
+            {
+              label: "Fanatics Sold Today",
+              data: soldData,
+              borderColor: "#34d399",
+              backgroundColor: "rgba(52, 211, 153, 0.15)",
+              tension: 0.3,
+              spanGaps: true
+            },
+            {
+              label: "Fanatics In Carts",
+              data: cartsData,
+              borderColor: "#fbbf24",
+              backgroundColor: "rgba(251, 191, 36, 0.15)",
+              tension: 0.3,
+              spanGaps: true
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { labels: { color: "#cbd5e1", font: { size: 12 } } }
+          },
+          scales: {
+            x: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.1)" } },
+            y: { beginAtZero: true, ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.1)" } }
+          }
+        }
+      });
+    }
+
+    function renderTable(rows) {
+      const tbody = document.getElementById("signals-table-body");
+      const countEl = document.getElementById("row-count");
+      countEl.textContent = `${rows.length} rows`;
+
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="px-6 py-8 text-center text-slate-500">No rows found in oht_signals yet.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.slice(0, 50).map(row => `
+        <tr class="hover:bg-slate-800/40 transition">
+          <td class="px-6 py-3 text-slate-300 whitespace-nowrap">${formatDateTime(row.recorded_at)}</td>
+          <td class="px-6 py-3"><span class="px-2 py-0.5 rounded bg-slate-800 text-xs font-medium text-slate-200">${row.source}</span></td>
+          <td class="px-6 py-3 text-slate-400">${row.entity}</td>
+          <td class="px-6 py-3 text-slate-300">${row.metric_name}</td>
+          <td class="px-6 py-3 text-right font-mono font-semibold text-slate-100">${row.metric_value}</td>
+        </tr>
+      `).join("");
+    }
+
+    async function loadLiveSignals() {
+      if (SUPABASE_PUBLISHABLE_KEY === "PASTE_YOUR_SB_PUBLISHABLE_KEY_HERE") {
+        setStatus(false, "Replace PASTE_YOUR_SB_PUBLISHABLE_KEY_HERE in index.html with your sb_publishable_ key.");
+        return;
+      }
+
+      setStatus(true, "Loading latest signals from Supabase…");
+      const { data, error } = await supabaseClient
+        .from("oht_signals")
+        .select("*")
+        .order("recorded_at", { ascending: false })
+        .limit(200);
+
+      if (error) {
+        console.error("Supabase error:", error);
+        setStatus(false, `Error reading Supabase: ${error.message}`);
+        return;
+      }
+
+      document.getElementById("kpi-news").textContent = getLatestValue(data, "google_news", "rss_mentions");
+      document.getElementById("kpi-sold").textContent = getLatestValue(data, "fanatics", "sold_today_badges");
+      document.getElementById("kpi-carts").textContent = getLatestValue(data, "fanatics", "in_carts_badges");
+      document.getElementById("kpi-lowstock").textContent = getLatestValue(data, "fanatics", "low_stock_items");
+
+      if (data.length > 0) {
+        setStatus(true, `Connected • Last updated ${formatDateTime(data[0].recorded_at)}`);
+      } else {
+        setStatus(true, "Connected • Waiting for first rows");
+      }
+
+      renderChart(data);
+      renderTable(data);
+    }
+
+    loadLiveSignals();
+  </script>
+</body>
+</html>
