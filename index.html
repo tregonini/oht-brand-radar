@@ -312,7 +312,18 @@
           </button>`;
       }).join("");
     }
+     function renderBoardSnapshot(rows) {
+       const allTime = getLatestValue(rows, "internal_report", "all_time_grants_millions");
+       const fy27 = getLatestValue(rows, "internal_report", "fy27_grants_usd");
+       const collabs = getLatestValue(rows, "internal_report", "ig_collabs");
+       const openRate = getLatestValue(rows, "internal_report", "newsletter_open_rate_pct");
 
+       if (allTime !== null) document.getElementById("snap-alltime").textContent = `$${allTime.toFixed(2)}M`;
+       if (fy27 !== null) document.getElementById("snap-fy27").textContent = `$${fy27.toLocaleString("en-US")}`;
+       if (collabs !== null) document.getElementById("snap-collabs").textContent = collabs;
+       if (openRate !== null) document.getElementById("snap-openrate").textContent = `${openRate}%`;
+     }
+    
     function renderKPIs(rows) {
       document.getElementById("kpi-news").textContent = getLatestValue(rows, "google_news", "rss_mentions") ?? "—";
       document.getElementById("kpi-sold").textContent = getLatestValue(rows, "fanatics", "sold_today_badges") ?? "—";
