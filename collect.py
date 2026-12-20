@@ -121,36 +121,46 @@ try:
 except Exception as e:
     print(f"Fanatics API fetch error: {e}")
 
-# 5. Signal D: Lids Weekly Check (Sundays only — protects ZenRows credits)
-if datetime.now(timezone.utc).weekday() == 6:  # 6 = Sunday
-    lids_url = "https://www.lids.com/?query=OHT"
+# 5. Signal D: Rotating Weekly Retailer Checks (Conserves ZenRows credits)
+weekday = datetime.now(timezone.utc).weekday()  # Mon=0, Wed=2, Sun=6
+
+weekly_retailer = None
+if weekday == 6:  # Sunday
+    weekly_retailer = ("lids", "https://www.lids.com/?query=OHT")
+elif weekday == 2:  # Wednesday
+    weekly_retailer = ("dicks", "https://www.dickssportinggoods.com/search/SearchDisplay?searchTerm=Operation%20Hat%20Trick")
+
+if weekly_retailer:
+    retailer_source, retailer_url = weekly_retailer
     try:
-        lids_resp = requests.get(
+        r_resp = requests.get(
             "https://api.zenrows.com/v1/",
             params={
                 "apikey": os.environ["ZENROWS_API_KEY"].strip(),
-                "url": lids_url,
+                "url": retailer_url,
                 "mode": "auto",
                 "proxy_country": "us",
                 "wait": "5000",
             },
             timeout=180,
         )
-        lids_text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", lids_resp.text.lower()))
-        print(f"=== LIDS WEEKLY DEBUG === HTTP {lids_resp.status_code} | Len {len(lids_resp.text)}")
+        r_text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", r_resp.text.lower()))
+        print(f"=== {retailer_source.upper()} WEEKLY DEBUG === HTTP {r_resp.status_code} | Len {len(r_resp.text)}")
 
-        lids_sold = [int(n) for n in re.findall(r"(\d+)\+?\s*(?:sold|bought)\s*(?:today|in the last)", lids_text)]
-        lids_cart_raw = re.findall(r"(?:in\s+(\d+)\+?\s*carts?|(\d+)\+?\s*(?:people|shoppers).*?cart)", lids_text)
-        lids_carts = [int(a or b) for a, b in lids_cart_raw]
+        r_sold = [int(n) for n in re.findall(r"(\d+)\+?\s*(?:sold|bought)\s*(?:today|in the last)", r_text)]
+        r_cart_raw = re.findall(r"(?:in\s+(\d+)\+?\s*carts?|(\d+)\+?\s*(?:people|shoppers).*?cart)", r_text)
+        r_carts = [int(a or b) for a, b in r_cart_raw]
+        r_low_stock = len(re.findall(r"only\s+\d+\s+left|almost\s+gone", r_text))
 
         rows_to_insert.extend([
-            {"source": "lids", "entity": "brand_overall", "metric_name": "sold_today_badges", "metric_value": sum(lids_sold), "url": lids_url},
-            {"source": "lids", "entity": "brand_overall", "metric_name": "in_carts_badges", "metric_value": sum(lids_carts), "url": lids_url},
+            {"source": retailer_source, "entity": "brand_overall", "metric_name": "sold_today_badges", "metric_value": sum(r_sold), "url": retailer_url},
+            {"source": retailer_source, "entity": "brand_overall", "metric_name": "in_carts_badges", "metric_value": sum(r_carts), "url": retailer_url},
+            {"source": retailer_source, "entity": "brand_overall", "metric_name": "low_stock_items", "metric_value": r_low_stock, "url": retailer_url},
         ])
     except Exception as e:
-        print(f"Lids weekly fetch error: {e}")
+        print(f"{retailer_source} weekly fetch error: {e}")
 else:
-    print("Lids weekly check skipped (runs Sundays only to conserve ZenRows credits).")
+    print("Weekly retailer check skipped today (Lids runs Sundays, Dick's runs Wednesdays).")
 
 # 6. Write all collected signals to Supabase
 if rows_to_insert:
