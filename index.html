@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OHT Brand Radar — Live Dashboard</title>
+  <title>OHT Command Center — Brand Radar &amp; Board Portal</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -11,16 +11,28 @@
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
 
   <!-- Header -->
-  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-10">
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-20">
     <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
       <div>
         <div class="flex items-center gap-2">
           <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400" id="status-dot"></span>
-          <h1 class="text-xl font-bold tracking-tight">Operation Hat Trick — Brand Radar</h1>
+          <h1 class="text-xl font-bold tracking-tight">Operation Hat Trick — Command Center</h1>
         </div>
         <p class="text-xs text-slate-400 mt-0.5" id="status-text">Connecting to Supabase…</p>
       </div>
-      <div class="flex flex-wrap items-center gap-2">
+
+      <!-- Tab Switcher -->
+      <div class="flex items-center bg-slate-800/90 p-1 rounded-lg border border-slate-700">
+        <button id="tab-btn-radar" onclick="switchTab('radar')" class="px-3.5 py-1.5 text-xs font-semibold rounded-md bg-sky-600 text-white transition">
+          Brand Radar (Public)
+        </button>
+        <button id="tab-btn-board" onclick="switchTab('board')" class="px-3.5 py-1.5 text-xs font-semibold rounded-md text-slate-300 hover:text-white transition flex items-center gap-1.5">
+          <span>🔒</span> Board Portal
+        </button>
+      </div>
+
+      <!-- Radar Filters (hidden on Board tab) -->
+      <div id="radar-controls" class="flex flex-wrap items-center gap-2">
         <select id="filter-source" onchange="applyFilters()" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 text-slate-200 border border-slate-700 focus:outline-none focus:ring-1 focus:ring-sky-500">
           <option value="all">All Sources</option>
         </select>
@@ -34,13 +46,14 @@
     </div>
   </header>
 
-  <main class="max-w-6xl mx-auto px-4 py-8 space-y-6">
+  <!-- ==================== TAB 1: PUBLIC BRAND RADAR ==================== -->
+  <main id="view-radar" class="max-w-6xl mx-auto px-4 py-8 space-y-6">
 
-    <!-- Board Snapshot Context Strip (Dynamic from Supabase internal_report rows) -->
+    <!-- Board Snapshot Context Strip -->
     <section class="bg-slate-900/70 border border-slate-800 rounded-xl px-5 py-3 flex flex-wrap items-center justify-between gap-4 text-xs">
       <div class="flex items-center gap-2">
         <span class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-400 font-semibold uppercase tracking-wide">Board Snapshot</span>
-        <span class="text-slate-400">Internal report baseline</span>
+        <span class="text-slate-400">Public baseline</span>
       </div>
       <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
         <div><span class="text-slate-400">All-Time Grants:</span> <span class="font-semibold text-slate-100" id="snap-alltime">$6.34M</span></div>
@@ -50,7 +63,7 @@
       </div>
     </section>
 
-    <!-- KPI Row (Pulse Score + 4 Core Live Metrics) -->
+    <!-- KPI Row -->
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
       <div class="bg-gradient-to-br from-slate-900 to-slate-800 border border-sky-500/40 rounded-xl p-5 flex flex-col justify-between">
         <div>
@@ -99,11 +112,9 @@
     <!-- Chart + Leaderboard Grid -->
     <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-xl p-6">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <div>
-            <h2 class="text-base font-semibold">Signal History Over Time</h2>
-            <p class="text-xs text-slate-400" id="chart-subtitle">Showing all sources and entities</p>
-          </div>
+        <div class="mb-4">
+          <h2 class="text-base font-semibold">Signal History Over Time</h2>
+          <p class="text-xs text-slate-400" id="chart-subtitle">Showing all sources and entities</p>
         </div>
         <div class="h-72">
           <canvas id="trendChart"></canvas>
@@ -121,12 +132,12 @@
       </div>
     </section>
 
-    <!-- Expansion Radar: 9 Target White-Space States -->
+    <!-- Expansion Radar -->
     <section class="bg-slate-900 border border-slate-800 rounded-xl p-6">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
         <div>
           <h2 class="text-base font-semibold">Expansion Radar — 9 Target States</h2>
-          <p class="text-xs text-slate-400">White-space states sought for future OHT grants &bull; Click state to filter &bull; Click count ↗ for articles</p>
+          <p class="text-xs text-slate-400">Click state to filter &bull; Click count ↗ for articles</p>
         </div>
         <span class="text-xs text-slate-500">Google News RSS signal</span>
       </div>
@@ -135,7 +146,7 @@
       </div>
     </section>
 
-    <!-- Recent Raw Snapshots Table -->
+    <!-- Recent Raw Table -->
     <section class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
         <div>
@@ -156,18 +167,139 @@
             </tr>
           </thead>
           <tbody id="signals-table-body" class="divide-y divide-slate-800/70">
-            <tr>
-              <td colspan="5" class="px-6 py-8 text-center text-slate-500">Loading live signals…</td>
-            </tr>
+            <tr><td colspan="5" class="px-6 py-8 text-center text-slate-500">Loading live signals…</td></tr>
           </tbody>
         </table>
       </div>
     </section>
-
-    <footer class="text-xs text-slate-500 text-center pb-6">
-      Operation Hat Trick Brand Radar &bull; Powered by Supabase &amp; GitHub Actions
-    </footer>
   </main>
+
+  <!-- ==================== TAB 2: PRIVATE BOARD PORTAL ==================== -->
+  <main id="view-board" class="hidden max-w-6xl mx-auto px-4 py-8 space-y-6">
+
+    <!-- Login Gate (shown when signed out) -->
+    <section id="board-login-card" class="max-w-md mx-auto bg-slate-900 border border-slate-800 rounded-2xl p-8 mt-8">
+      <div class="text-center mb-6">
+        <span class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-sky-500/15 text-sky-400 text-xl mb-3">🔒</span>
+        <h2 class="text-lg font-bold">Board Members Only</h2>
+        <p class="text-xs text-slate-400 mt-1">Sign in with your invited OHT board email to view private financial health, reserve runway, and mission metrics.</p>
+      </div>
+      <form onsubmit="handleBoardLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Email Address</label>
+          <input id="login-email" type="email" required placeholder="board@operationhattrick.org" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:ring-1 focus:ring-sky-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Password</label>
+          <input id="login-password" type="password" required placeholder="••••••••" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:ring-1 focus:ring-sky-500" />
+        </div>
+        <p id="login-error" class="hidden text-xs text-rose-400"></p>
+        <button type="submit" class="w-full py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-sm font-semibold text-white transition">
+          Sign In to Board Portal
+        </button>
+      </form>
+    </section>
+
+    <!-- Authenticated Board Content (hidden until signed in) -->
+    <div id="board-private-content" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4 bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-5 py-3">
+        <div class="text-xs">
+          <span class="font-semibold text-emerald-400">Authenticated Board View</span>
+          <span class="text-slate-400 ml-2" id="board-user-email"></span>
+        </div>
+        <button onclick="handleBoardLogout()" class="px-3 py-1 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          Sign Out
+        </button>
+      </div>
+
+      <!-- Pillar 1: Financial Health & Runway -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+          <p class="text-xs uppercase tracking-wider text-slate-400">Cash Reserve Runway</p>
+          <p class="text-3xl font-bold mt-2 text-emerald-400" id="bm-reserve">—</p>
+          <p class="text-xs text-slate-500 mt-1">Months of operating reserves</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+          <p class="text-xs uppercase tracking-wider text-slate-400">Program Efficiency</p>
+          <p class="text-3xl font-bold mt-2 text-sky-400" id="bm-program">—</p>
+          <p class="text-xs text-slate-500 mt-1">Grants % of total expenses</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+          <p class="text-xs uppercase tracking-wider text-slate-400">Overhead Ratio</p>
+          <p class="text-3xl font-bold mt-2 text-amber-400" id="bm-overhead">—</p>
+          <p class="text-xs text-slate-500 mt-1">Admin / ops % of expenses</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+          <p class="text-xs uppercase tracking-wider text-slate-400">50-State Coverage</p>
+          <p class="text-3xl font-bold mt-2 text-white" id="bm-states">—</p>
+          <p class="text-xs text-slate-500 mt-1">States funded (9 target gaps)</p>
+        </div>
+      </section>
+
+      <!-- Pillar 2 & 3: Revenue Mix + Marketing-to-Mission Funnel -->
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-6">
+          <h3 class="text-base font-semibold mb-1">Revenue Diversification</h3>
+          <p class="text-xs text-slate-400 mb-4">Licensing royalties vs. corporate, individual &amp; event funding</p>
+          <div class="w-full h-6 bg-slate-800 rounded-full overflow-hidden flex">
+            <div id="bar-royalty" class="bg-amber-400 h-full transition-all duration-500" style="width: 0%"></div>
+            <div id="bar-nonroyalty" class="bg-emerald-400 h-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <div class="flex justify-between text-xs mt-3">
+            <span class="text-amber-300 font-medium">Royalties: <span id="bm-royalty">—</span></span>
+            <span class="text-emerald-300 font-medium">Non-Royalty: <span id="bm-nonroyalty">—</span></span>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-6">
+          <h3 class="text-base font-semibold mb-1">Website &amp; Mission Funnel</h3>
+          <p class="text-xs text-slate-400 mb-4">Latest monthly first-party conversion indicators</p>
+          <div class="grid grid-cols-3 gap-4 text-center">
+            <div class="bg-slate-950/60 border border-slate-800 rounded-lg p-3">
+              <p class="text-xs text-slate-400">Online Shop</p>
+              <p class="text-xl font-bold text-sky-400 mt-1" id="bm-shop">—</p>
+            </div>
+            <div class="bg-slate-950/60 border border-slate-800 rounded-lg p-3">
+              <p class="text-xs text-slate-400">Donate Now</p>
+              <p class="text-xl font-bold text-emerald-400 mt-1" id="bm-donate">—</p>
+            </div>
+            <div class="bg-slate-950/60 border border-slate-800 rounded-lg p-3">
+              <p class="text-xs text-slate-400">Organic Social</p>
+              <p class="text-xl font-bold text-amber-400 mt-1" id="bm-social">—</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Private Audit Table -->
+      <section class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-800">
+          <h3 class="text-base font-semibold">Board Metrics History</h3>
+          <p class="text-xs text-slate-400">RLS-protected rows from <code class="text-slate-300">oht_board_metrics</code></p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-950/60 text-xs uppercase text-slate-400 border-b border-slate-800">
+              <tr>
+                <th class="px-6 py-3">Period</th>
+                <th class="px-6 py-3">Pillar</th>
+                <th class="px-6 py-3">Metric</th>
+                <th class="px-6 py-3 text-right">Value</th>
+                <th class="px-6 py-3">Notes</th>
+              </tr>
+            </thead>
+            <tbody id="board-table-body" class="divide-y divide-slate-800/70">
+              <tr><td colspan="5" class="px-6 py-6 text-center text-slate-500">Loading private metrics…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="text-xs text-slate-500 text-center pb-8 pt-2">
+    Operation Hat Trick Command Center &bull; Powered by Supabase &amp; GitHub Actions
+  </footer>
 
   <script>
     const SUPABASE_URL = "https://dwradugkiwzwvhmifbqo.supabase.co";
@@ -177,53 +309,144 @@
     let chartInstance = null;
     let allRows = [];
 
+    function switchTab(tab) {
+      const isRadar = tab === "radar";
+      document.getElementById("view-radar").classList.toggle("hidden", !isRadar);
+      document.getElementById("view-board").classList.toggle("hidden", isRadar);
+      document.getElementById("radar-controls").classList.toggle("hidden", !isRadar);
+
+      document.getElementById("tab-btn-radar").className = isRadar
+        ? "px-3.5 py-1.5 text-xs font-semibold rounded-md bg-sky-600 text-white transition"
+        : "px-3.5 py-1.5 text-xs font-semibold rounded-md text-slate-300 hover:text-white transition";
+      document.getElementById("tab-btn-board").className = !isRadar
+        ? "px-3.5 py-1.5 text-xs font-semibold rounded-md bg-sky-600 text-white transition flex items-center gap-1.5"
+        : "px-3.5 py-1.5 text-xs font-semibold rounded-md text-slate-300 hover:text-white transition flex items-center gap-1.5";
+
+      if (!isRadar) checkBoardSession();
+    }
+
+    // ==================== AUTH & PRIVATE BOARD LOGIC ====================
+    async function checkBoardSession() {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      const loginCard = document.getElementById("board-login-card");
+      const content = document.getElementById("board-private-content");
+      if (session) {
+        loginCard.classList.add("hidden");
+        content.classList.remove("hidden");
+        document.getElementById("board-user-email").textContent = `Signed in as ${session.user.email}`;
+        loadBoardMetrics();
+      } else {
+        loginCard.classList.remove("hidden");
+        content.classList.add("hidden");
+      }
+    }
+
+    async function handleBoardLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById("login-email").value.trim();
+      const password = document.getElementById("login-password").value;
+      const errEl = document.getElementById("login-error");
+      errEl.classList.add("hidden");
+
+      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) {
+        errEl.textContent = error.message;
+        errEl.classList.remove("hidden");
+        return;
+      }
+      checkBoardSession();
+    }
+
+    async function handleBoardLogout() {
+      await supabaseClient.auth.signOut();
+      checkBoardSession();
+    }
+
+    async function loadBoardMetrics() {
+      const { data, error } = await supabaseClient
+        .from("oht_board_metrics")
+        .select("*")
+        .order("recorded_at", { ascending: false });
+
+      if (error) {
+        document.getElementById("board-table-body").innerHTML =
+          `<tr><td colspan="5" class="px-6 py-6 text-center text-rose-400">Error loading board metrics: ${error.message}</td></tr>`;
+        return;
+      }
+
+      const rows = data || [];
+      const latest = (name) => {
+        const hit = rows.find(r => r.metric_name === name);
+        return hit ? Number(hit.metric_value) : null;
+      };
+
+      const reserve = latest("months_reserve");
+      const program = latest("program_efficiency_pct");
+      const overhead = latest("overhead_pct");
+      const states = latest("states_funded");
+      const royalty = latest("royalty_revenue_pct");
+      const nonRoyalty = latest("non_royalty_revenue_pct");
+      const shop = latest("online_shop_views");
+      const donate = latest("donate_now_views");
+      const social = latest("organic_social_visitors");
+
+      document.getElementById("bm-reserve").textContent = reserve !== null ? `${reserve.toFixed(1)} mo` : "—";
+      document.getElementById("bm-program").textContent = program !== null ? `${program.toFixed(1)}%` : "—";
+      document.getElementById("bm-overhead").textContent = overhead !== null ? `${overhead.toFixed(1)}%` : "—";
+      document.getElementById("bm-states").textContent = states !== null ? `${states} / 50` : "—";
+
+      if (royalty !== null && nonRoyalty !== null) {
+        document.getElementById("bar-royalty").style.width = `${royalty}%`;
+        document.getElementById("bar-nonroyalty").style.width = `${nonRoyalty}%`;
+        document.getElementById("bm-royalty").textContent = `${royalty.toFixed(1)}%`;
+        document.getElementById("bm-nonroyalty").textContent = `${nonRoyalty.toFixed(1)}%`;
+      }
+
+      document.getElementById("bm-shop").textContent = shop !== null ? shop.toLocaleString("en-US") : "—";
+      document.getElementById("bm-donate").textContent = donate !== null ? donate.toLocaleString("en-US") : "—";
+      document.getElementById("bm-social").textContent = social !== null ? social.toLocaleString("en-US") : "—";
+
+      document.getElementById("board-table-body").innerHTML = rows.map(r => `
+        <tr class="hover:bg-slate-800/40 transition">
+          <td class="px-6 py-3 text-slate-300 whitespace-nowrap">${r.period_label}</td>
+          <td class="px-6 py-3"><span class="px-2 py-0.5 rounded bg-slate-800 text-xs text-slate-300">${r.pillar}</span></td>
+          <td class="px-6 py-3 text-slate-200">${r.metric_name}</td>
+          <td class="px-6 py-3 text-right font-mono font-semibold text-white">${r.metric_value}${r.unit === "pct" ? "%" : ""}</td>
+          <td class="px-6 py-3 text-xs text-slate-400">${r.notes || ""}</td>
+        </tr>`).join("");
+    }
+
+    // ==================== PUBLIC BRAND RADAR LOGIC ====================
     function formatDateShort(isoString) {
       return new Date(isoString).toLocaleDateString("en-US", { month: "short", day: "numeric" });
     }
-
     function formatDateTime(isoString) {
-      return new Date(isoString).toLocaleString("en-US", {
-        month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
-      });
+      return new Date(isoString).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
     }
-
     function formatEntityName(slug) {
       const customNames = {
-        unh: "UNH (New Hampshire)",
-        nhl_bruins: "Boston Bruins",
-        unc_charlotte: "UNC Charlotte",
-        texas_am: "Texas A&M",
-        warriors_hockey: "Warriors Hockey",
-        oht_awards: "OHT Awards",
-        brand_overall: "OHT Overall",
-        state_de: "DE", state_hi: "HI", state_nv: "NV",
-        state_nm: "NM", state_oh: "OH", state_or: "OR",
-        state_ri: "RI", state_sd: "SD", state_wv: "WV"
+        unh: "UNH (New Hampshire)", nhl_bruins: "Boston Bruins", unc_charlotte: "UNC Charlotte",
+        texas_am: "Texas A&M", warriors_hockey: "Warriors Hockey", oht_awards: "OHT Awards",
+        brand_overall: "OHT Overall", state_de: "DE", state_hi: "HI", state_nv: "NV",
+        state_nm: "NM", state_oh: "OH", state_or: "OR", state_ri: "RI", state_sd: "SD", state_wv: "WV"
       };
-      if (customNames[slug]) return customNames[slug];
-      return slug.split("_").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+      return customNames[slug] || slug.split("_").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
     }
-
     function toReadableNewsUrl(rssUrl) {
-      if (!rssUrl) return "https://news.google.com/";
-      return rssUrl.replace("/rss/search?", "/search?");
+      return rssUrl ? rssUrl.replace("/rss/search?", "/search?") : "https://news.google.com/";
     }
-
     function setStatus(ok, message) {
       document.getElementById("status-dot").className = "inline-block w-2.5 h-2.5 rounded-full " + (ok ? "bg-emerald-400" : "bg-rose-400");
       document.getElementById("status-text").textContent = message;
     }
-
     function getLatestValue(rows, source, metricName) {
       const match = rows.find(r => r.source === source && r.metric_name === metricName);
       return match ? Number(match.metric_value) : null;
     }
-
     function getMetricAverage(rows, source, metricName) {
       const vals = rows.filter(r => r.source === source && r.metric_name === metricName).map(r => Number(r.metric_value)).filter(v => !isNaN(v));
       return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
     }
-
     function computePulseScore(rows) {
       const weights = [
         { source: "google_news", metric: "rss_mentions", weight: 0.30 },
@@ -243,241 +466,140 @@
       });
       return totalWeight === 0 ? null : Math.round(weightedSum / totalWeight);
     }
-
     function populateDropdowns(rows) {
-      const sourceSelect = document.getElementById("filter-source");
-      const entitySelect = document.getElementById("filter-entity");
-      const curSource = sourceSelect.value, curEntity = entitySelect.value;
-
+      const sSel = document.getElementById("filter-source");
+      const eSel = document.getElementById("filter-entity");
+      const cs = sSel.value, ce = eSel.value;
       const sources = [...new Set(rows.map(r => r.source))].sort();
       const entities = [...new Set(rows.map(r => r.entity))].sort();
-
-      sourceSelect.innerHTML = `<option value="all">All Sources</option>` + sources.map(s => `<option value="${s}">${s}</option>`).join("");
-      entitySelect.innerHTML = `<option value="all">All Entities</option>` + entities.map(e => `<option value="${e}">${formatEntityName(e)}</option>`).join("");
-
-      if (sources.includes(curSource)) sourceSelect.value = curSource;
-      if (entities.includes(curEntity)) entitySelect.value = curEntity;
+      sSel.innerHTML = `<option value="all">All Sources</option>` + sources.map(s => `<option value="${s}">${s}</option>`).join("");
+      eSel.innerHTML = `<option value="all">All Entities</option>` + entities.map(e => `<option value="${e}">${formatEntityName(e)}</option>`).join("");
+      if (sources.includes(cs)) sSel.value = cs;
+      if (entities.includes(ce)) eSel.value = ce;
     }
-
-    function filterByEntity(entitySlug) {
-      const entitySelect = document.getElementById("filter-entity");
-      entitySelect.value = entitySelect.value === entitySlug ? "all" : entitySlug;
+    function filterByEntity(slug) {
+      const eSel = document.getElementById("filter-entity");
+      eSel.value = eSel.value === slug ? "all" : slug;
       applyFilters();
     }
-
     function renderLeaderboard(rows) {
       const container = document.getElementById("leaderboard-list");
       const excluded = new Set(["brand_overall", "oht_awards"]);
-      const latestByEntity = {};
-      rows.forEach(row => {
-        if (row.source === "google_news" && row.metric_name === "rss_mentions" && !excluded.has(row.entity) && !(row.entity in latestByEntity)) {
-          latestByEntity[row.entity] = {
-            count: Number(row.metric_value),
-            url: toReadableNewsUrl(row.url)
-          };
+      const latest = {};
+      rows.forEach(r => {
+        if (r.source === "google_news" && r.metric_name === "rss_mentions" && !excluded.has(r.entity) && !(r.entity in latest)) {
+          latest[r.entity] = { count: Number(r.metric_value), url: toReadableNewsUrl(r.url) };
         }
       });
-      const entries = Object.entries(latestByEntity).sort((a, b) => b[1].count - a[1].count);
-      if (!entries.length) {
-        container.innerHTML = `<p class="text-xs text-slate-500">No partner Google News rows yet.</p>`;
-        return;
-      }
+      const entries = Object.entries(latest).sort((a, b) => b[1].count - a[1].count);
+      if (!entries.length) { container.innerHTML = `<p class="text-xs text-slate-500">No partner Google News rows yet.</p>`; return; }
       const maxVal = Math.max(...entries.map(e => e[1].count), 1);
       const selected = document.getElementById("filter-entity").value;
-      container.innerHTML = entries.map(([slug, data], idx) => {
-        const pct = Math.round((data.count / maxVal) * 100);
-        const barColor = idx === 0 ? "bg-emerald-400" : idx <= 2 ? "bg-sky-400" : "bg-slate-500";
-        return `
-          <div class="w-full p-2 rounded-lg transition ${selected === slug ? "bg-sky-500/15 ring-1 ring-sky-500/50" : "hover:bg-slate-800/60"}">
-            <div class="flex items-center justify-between text-xs mb-1">
-              <button onclick="filterByEntity('${slug}')" class="font-medium text-slate-200 hover:text-white truncate text-left flex-1">
-                <span class="text-slate-500 mr-1.5">${idx + 1}.</span>${formatEntityName(slug)}
-              </button>
-              <a href="${data.url}" target="_blank" rel="noopener noreferrer" title="View Google News articles for ${formatEntityName(slug)}" class="font-mono font-semibold text-sky-400 hover:text-sky-300 ml-2 flex items-center gap-1 shrink-0">
-                ${data.count} <span class="text-[10px]">↗</span>
-              </a>
-            </div>
-            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
-              <div class="h-full ${barColor} transition-all duration-500" style="width: ${pct}%"></div>
-            </div>
-          </div>`;
-      }).join("");
+      container.innerHTML = entries.map(([slug, data], idx) => `
+        <div class="w-full p-2 rounded-lg transition ${selected === slug ? "bg-sky-500/15 ring-1 ring-sky-500/50" : "hover:bg-slate-800/60"}">
+          <div class="flex items-center justify-between text-xs mb-1">
+            <button onclick="filterByEntity('${slug}')" class="font-medium text-slate-200 hover:text-white truncate text-left flex-1">
+              <span class="text-slate-500 mr-1.5">${idx + 1}.</span>${formatEntityName(slug)}
+            </button>
+            <a href="${data.url}" target="_blank" rel="noopener noreferrer" class="font-mono font-semibold text-sky-400 hover:text-sky-300 ml-2 flex items-center gap-1 shrink-0">
+              ${data.count} <span class="text-[10px]">↗</span>
+            </a>
+          </div>
+          <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+            <div class="h-full ${idx === 0 ? "bg-emerald-400" : idx <= 2 ? "bg-sky-400" : "bg-slate-500"}" style="width: ${Math.round((data.count / maxVal) * 100)}%"></div>
+          </div>
+        </div>`).join("");
     }
-
     function renderExpansionRadar(rows) {
       const container = document.getElementById("expansion-grid");
-      const states = ["state_de", "state_hi", "state_nv", "state_nm", "state_oh", "state_or", "state_ri", "state_sd", "state_wv"];
+      const states = ["state_de","state_hi","state_nv","state_nm","state_oh","state_or","state_ri","state_sd","state_wv"];
       const latest = {};
-      rows.forEach(row => {
-        if (row.source === "expansion_radar" && !(row.entity in latest)) {
-          latest[row.entity] = {
-            count: Number(row.metric_value),
-            url: toReadableNewsUrl(row.url)
-          };
-        }
-      });
-
+      rows.forEach(r => { if (r.source === "expansion_radar" && !(r.entity in latest)) latest[r.entity] = { count: Number(r.metric_value), url: toReadableNewsUrl(r.url) }; });
       container.innerHTML = states.map(slug => {
         const entry = latest[slug];
         const val = entry ? entry.count : null;
-        const active = val !== null && val > 0;
-        const badgeStyle = active
-          ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300"
-          : "bg-slate-950/60 border-slate-800 text-slate-400";
-        const linkHtml = entry
-          ? `<a href="${entry.url}" target="_blank" rel="noopener noreferrer" title="View Google News articles for ${formatEntityName(slug)}" class="inline-flex items-center justify-center gap-0.5 text-lg font-mono font-semibold mt-0.5 hover:text-sky-300 transition">${val}<span class="text-[10px]">↗</span></a>`
-          : `<p class="text-lg font-mono font-semibold mt-0.5">—</p>`;
-
+        const style = val > 0 ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300" : "bg-slate-950/60 border-slate-800 text-slate-400";
         return `
-          <div class="rounded-lg border p-3 text-center transition hover:border-sky-500/50 ${badgeStyle}">
-            <button onclick="filterByEntity('${slug}')" class="block w-full text-xs font-bold tracking-wide hover:text-white transition" title="Filter dashboard to ${formatEntityName(slug)}">
-              ${formatEntityName(slug)}
-            </button>
-            ${linkHtml}
+          <div class="rounded-lg border p-3 text-center transition hover:border-sky-500/50 ${style}">
+            <button onclick="filterByEntity('${slug}')" class="block w-full text-xs font-bold tracking-wide hover:text-white transition">${formatEntityName(slug)}</button>
+            ${entry ? `<a href="${entry.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-0.5 text-lg font-mono font-semibold mt-0.5 hover:text-sky-300 transition">${val}<span class="text-[10px]">↗</span></a>` : `<p class="text-lg font-mono font-semibold mt-0.5">—</p>`}
           </div>`;
       }).join("");
     }
-
     function renderBoardSnapshot(rows) {
-      const allTime = getLatestValue(rows, "internal_report", "all_time_grants_millions");
-      const fy27 = getLatestValue(rows, "internal_report", "fy27_grants_usd");
-      const collabs = getLatestValue(rows, "internal_report", "ig_collabs");
-      const openRate = getLatestValue(rows, "internal_report", "newsletter_open_rate_pct");
-
-      if (allTime !== null) document.getElementById("snap-alltime").textContent = `$${allTime.toFixed(2)}M`;
-      if (fy27 !== null) document.getElementById("snap-fy27").textContent = `$${fy27.toLocaleString("en-US")}`;
-      if (collabs !== null) document.getElementById("snap-collabs").textContent = collabs;
-      if (openRate !== null) document.getElementById("snap-openrate").textContent = `${openRate}%`;
+      const a = getLatestValue(rows,"internal_report","all_time_grants_millions");
+      const f = getLatestValue(rows,"internal_report","fy27_grants_usd");
+      const c = getLatestValue(rows,"internal_report","ig_collabs");
+      const o = getLatestValue(rows,"internal_report","newsletter_open_rate_pct");
+      if (a !== null) document.getElementById("snap-alltime").textContent = `$${a.toFixed(2)}M`;
+      if (f !== null) document.getElementById("snap-fy27").textContent = `$${f.toLocaleString("en-US")}`;
+      if (c !== null) document.getElementById("snap-collabs").textContent = c;
+      if (o !== null) document.getElementById("snap-openrate").textContent = `${o}%`;
     }
-
     function renderKPIs(rows) {
-      document.getElementById("kpi-news").textContent = getLatestValue(rows, "google_news", "rss_mentions") ?? "—";
-      const newsRow = rows.find(r => r.source === "google_news" && r.metric_name === "rss_mentions" && r.url);
-      if (newsRow) {
-        document.getElementById("kpi-news-link").href = toReadableNewsUrl(newsRow.url);
-      }
-
-      document.getElementById("kpi-sold").textContent = getLatestValue(rows, "fanatics", "sold_today_badges") ?? "—";
-      document.getElementById("kpi-carts").textContent = getLatestValue(rows, "fanatics", "in_carts_badges") ?? "—";
-      document.getElementById("kpi-lowstock").textContent = getLatestValue(rows, "fanatics", "low_stock_items") ?? "—";
-
+      document.getElementById("kpi-news").textContent = getLatestValue(rows,"google_news","rss_mentions") ?? "—";
+      const nr = rows.find(r => r.source === "google_news" && r.metric_name === "rss_mentions" && r.url);
+      if (nr) document.getElementById("kpi-news-link").href = toReadableNewsUrl(nr.url);
+      document.getElementById("kpi-sold").textContent = getLatestValue(rows,"fanatics","sold_today_badges") ?? "—";
+      document.getElementById("kpi-carts").textContent = getLatestValue(rows,"fanatics","in_carts_badges") ?? "—";
+      document.getElementById("kpi-lowstock").textContent = getLatestValue(rows,"fanatics","low_stock_items") ?? "—";
       const pulse = computePulseScore(rows);
-      const pulseEl = document.getElementById("kpi-pulse");
-      const pulseBar = document.getElementById("pulse-bar");
-      const pulseMeta = document.getElementById("kpi-pulse-meta");
+      const bar = document.getElementById("pulse-bar");
+      const meta = document.getElementById("kpi-pulse-meta");
       if (pulse !== null) {
-        pulseEl.textContent = pulse;
-        pulseBar.style.width = `${pulse}%`;
-        pulseBar.className = "h-full transition-all duration-500 " + (pulse >= 65 ? "bg-emerald-400" : pulse >= 40 ? "bg-sky-400" : "bg-amber-400");
-        pulseMeta.textContent = pulse >= 65 ? "Above baseline • Rising signal" : pulse >= 40 ? "Steady • Near baseline (50)" : "Below baseline • Quieter day";
-      } else {
-        pulseEl.textContent = "—";
-        pulseBar.style.width = "0%";
-        pulseMeta.textContent = "Waiting for baseline data";
+        document.getElementById("kpi-pulse").textContent = pulse;
+        bar.style.width = `${pulse}%`;
+        bar.className = "h-full transition-all duration-500 " + (pulse >= 65 ? "bg-emerald-400" : pulse >= 40 ? "bg-sky-400" : "bg-amber-400");
+        meta.textContent = pulse >= 65 ? "Above baseline • Rising signal" : pulse >= 40 ? "Steady • Near baseline (50)" : "Below baseline • Quieter day";
       }
     }
-
     function renderChart(rows) {
-      const sorted = [...rows].sort((a, b) => new Date(a.recorded_at) - new Date(b.recorded_at));
-      const dateMap = {};
-      sorted.forEach(row => {
-        const day = formatDateShort(row.recorded_at);
-        if (!dateMap[day]) dateMap[day] = { rss_mentions: null, sold_today_badges: null, in_carts_badges: null };
-        if (row.metric_name in dateMap[day]) dateMap[day][row.metric_name] = Number(row.metric_value);
+      const sorted = [...rows].sort((a,b) => new Date(a.recorded_at) - new Date(b.recorded_at));
+      const map = {};
+      sorted.forEach(r => {
+        const d = formatDateShort(r.recorded_at);
+        if (!map[d]) map[d] = { rss_mentions: null, sold_today_badges: null, in_carts_badges: null };
+        if (r.metric_name in map[d]) map[d][r.metric_name] = Number(r.metric_value);
       });
-      const labels = Object.keys(dateMap);
-      const ctx = document.getElementById("trendChart").getContext("2d");
+      const labels = Object.keys(map);
       if (chartInstance) chartInstance.destroy();
-      chartInstance = new Chart(ctx, {
+      chartInstance = new Chart(document.getElementById("trendChart").getContext("2d"), {
         type: "line",
         data: {
           labels,
           datasets: [
-            {
-              label: "Google News RSS Mentions",
-              data: labels.map(d => dateMap[d].rss_mentions),
-              borderColor: "#38bdf8",
-              backgroundColor: "rgba(56,189,248,0.15)",
-              tension: 0.3,
-              spanGaps: true,
-              yAxisID: "y"
-            },
-            {
-              label: "Fanatics Sold Today",
-              data: labels.map(d => dateMap[d].sold_today_badges),
-              borderColor: "#34d399",
-              backgroundColor: "rgba(52,211,153,0.15)",
-              tension: 0.3,
-              spanGaps: true,
-              yAxisID: "y"
-            },
-            {
-              label: "Fanatics In Carts (Right Axis)",
-              data: labels.map(d => dateMap[d].in_carts_badges),
-              borderColor: "#fbbf24",
-              backgroundColor: "rgba(251,191,36,0.15)",
-              tension: 0.3,
-              spanGaps: true,
-              yAxisID: "y1"
-            }
+            { label: "Google News RSS Mentions", data: labels.map(d => map[d].rss_mentions), borderColor: "#38bdf8", backgroundColor: "rgba(56,189,248,0.15)", tension: 0.3, spanGaps: true, yAxisID: "y" },
+            { label: "Fanatics Sold Today", data: labels.map(d => map[d].sold_today_badges), borderColor: "#34d399", backgroundColor: "rgba(52,211,153,0.15)", tension: 0.3, spanGaps: true, yAxisID: "y" },
+            { label: "Fanatics In Carts (Right Axis)", data: labels.map(d => map[d].in_carts_badges), borderColor: "#fbbf24", backgroundColor: "rgba(251,191,36,0.15)", tension: 0.3, spanGaps: true, yAxisID: "y1" }
           ]
         },
         options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          interaction: { mode: "index", intersect: false },
-          plugins: {
-            legend: { labels: { color: "#cbd5e1", font: { size: 12 } } }
-          },
+          responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+          plugins: { legend: { labels: { color: "#cbd5e1", font: { size: 12 } } } },
           scales: {
             x: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.1)" } },
-            y: {
-              type: "linear",
-              position: "left",
-              beginAtZero: true,
-              title: { display: true, text: "News & Sold Today", color: "#94a3b8", font: { size: 11 } },
-              ticks: { color: "#94a3b8" },
-              grid: { color: "rgba(148,163,184,0.1)" }
-            },
-            y1: {
-              type: "linear",
-              position: "right",
-              beginAtZero: true,
-              title: { display: true, text: "In Carts", color: "#fbbf24", font: { size: 11 } },
-              ticks: { color: "#fbbf24" },
-              grid: { drawOnChartArea: false }
-            }
+            y: { type: "linear", position: "left", beginAtZero: true, title: { display: true, text: "News & Sold Today", color: "#94a3b8", font: { size: 11 } }, ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.1)" } },
+            y1: { type: "linear", position: "right", beginAtZero: true, title: { display: true, text: "In Carts", color: "#fbbf24", font: { size: 11 } }, ticks: { color: "#fbbf24" }, grid: { drawOnChartArea: false } }
           }
         }
       });
     }
-
     function renderTable(rows) {
-      const tbody = document.getElementById("signals-table-body");
       document.getElementById("row-count").textContent = `${rows.length} rows`;
-      if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="5" class="px-6 py-8 text-center text-slate-500">No rows match the selected filters.</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = rows.slice(0, 50).map(row => `
+      document.getElementById("signals-table-body").innerHTML = rows.length ? rows.slice(0,50).map(r => `
         <tr class="hover:bg-slate-800/40 transition">
-          <td class="px-6 py-3 text-slate-300 whitespace-nowrap">${formatDateTime(row.recorded_at)}</td>
-          <td class="px-6 py-3"><span class="px-2 py-0.5 rounded bg-slate-800 text-xs font-medium text-slate-200">${row.source}</span></td>
-          <td class="px-6 py-3 text-slate-400">${formatEntityName(row.entity)}</td>
-          <td class="px-6 py-3 text-slate-300">${row.metric_name}</td>
-          <td class="px-6 py-3 text-right font-mono font-semibold text-slate-100">${row.metric_value}</td>
-        </tr>`).join("");
+          <td class="px-6 py-3 text-slate-300 whitespace-nowrap">${formatDateTime(r.recorded_at)}</td>
+          <td class="px-6 py-3"><span class="px-2 py-0.5 rounded bg-slate-800 text-xs font-medium text-slate-200">${r.source}</span></td>
+          <td class="px-6 py-3 text-slate-400">${formatEntityName(r.entity)}</td>
+          <td class="px-6 py-3 text-slate-300">${r.metric_name}</td>
+          <td class="px-6 py-3 text-right font-mono font-semibold text-slate-100">${r.metric_value}</td>
+        </tr>`).join("") : `<tr><td colspan="5" class="px-6 py-8 text-center text-slate-500">No rows match the selected filters.</td></tr>`;
     }
-
     function applyFilters() {
-      const sourceVal = document.getElementById("filter-source").value;
-      const entityVal = document.getElementById("filter-entity").value;
-      const filtered = allRows.filter(row =>
-        (sourceVal === "all" || row.source === sourceVal) &&
-        (entityVal === "all" || row.entity === entityVal)
-      );
-      document.getElementById("chart-subtitle").textContent =
-        `Showing ${sourceVal === "all" ? "all sources" : `source: ${sourceVal}`} • ${entityVal === "all" ? "all entities" : `entity: ${formatEntityName(entityVal)}`}`;
+      const sv = document.getElementById("filter-source").value;
+      const ev = document.getElementById("filter-entity").value;
+      const filtered = allRows.filter(r => (sv === "all" || r.source === sv) && (ev === "all" || r.entity === ev));
+      document.getElementById("chart-subtitle").textContent = `Showing ${sv === "all" ? "all sources" : `source: ${sv}`} • ${ev === "all" ? "all entities" : `entity: ${formatEntityName(ev)}`}`;
       renderKPIs(filtered.length ? filtered : allRows);
       renderChart(filtered);
       renderLeaderboard(allRows);
@@ -485,25 +607,15 @@
       renderBoardSnapshot(allRows);
       renderTable(filtered);
     }
-
     async function loadLiveSignals() {
       setStatus(true, "Loading latest signals from Supabase…");
-      const { data, error } = await supabaseClient
-        .from("oht_signals")
-        .select("*")
-        .order("recorded_at", { ascending: false })
-        .limit(500);
-
-      if (error) {
-        setStatus(false, `Error reading Supabase: ${error.message}`);
-        return;
-      }
+      const { data, error } = await supabaseClient.from("oht_signals").select("*").order("recorded_at", { ascending: false }).limit(500);
+      if (error) { setStatus(false, `Error reading Supabase: ${error.message}`); return; }
       allRows = data || [];
       populateDropdowns(allRows);
       applyFilters();
       setStatus(true, allRows.length ? `Connected • Last updated ${formatDateTime(allRows[0].recorded_at)}` : "Connected • Waiting for first rows");
     }
-
     loadLiveSignals();
   </script>
 </body>
