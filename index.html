@@ -487,4 +487,24 @@
     }
 
     async function loadLiveSignals() {
-      setStatus(true,
+      setStatus(true, "Loading latest signals from Supabase…");
+      const { data, error } = await supabaseClient
+        .from("oht_signals")
+        .select("*")
+        .order("recorded_at", { ascending: false })
+        .limit(500);
+
+      if (error) {
+        setStatus(false, `Error reading Supabase: ${error.message}`);
+        return;
+      }
+      allRows = data || [];
+      populateDropdowns(allRows);
+      applyFilters();
+      setStatus(true, allRows.length ? `Connected • Last updated ${formatDateTime(allRows[0].recorded_at)}` : "Connected • Waiting for first rows");
+    }
+
+    loadLiveSignals();
+  </script>
+</body>
+</html>
