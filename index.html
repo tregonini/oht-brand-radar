@@ -393,17 +393,60 @@
         data: {
           labels,
           datasets: [
-            { label: "Google News RSS Mentions", data: labels.map(d => dateMap[d].rss_mentions), borderColor: "#38bdf8", backgroundColor: "rgba(56,189,248,0.15)", tension: 0.3, spanGaps: true },
-            { label: "Fanatics Sold Today", data: labels.map(d => dateMap[d].sold_today_badges), borderColor: "#34d399", backgroundColor: "rgba(52,211,153,0.15)", tension: 0.3, spanGaps: true },
-            { label: "Fanatics In Carts", data: labels.map(d => dateMap[d].in_carts_badges), borderColor: "#fbbf24", backgroundColor: "rgba(251,191,36,0.15)", tension: 0.3, spanGaps: true }
+            {
+              label: "Google News RSS Mentions",
+              data: labels.map(d => dateMap[d].rss_mentions),
+              borderColor: "#38bdf8",
+              backgroundColor: "rgba(56,189,248,0.15)",
+              tension: 0.3,
+              spanGaps: true,
+              yAxisID: "y"
+            },
+            {
+              label: "Fanatics Sold Today",
+              data: labels.map(d => dateMap[d].sold_today_badges),
+              borderColor: "#34d399",
+              backgroundColor: "rgba(52,211,153,0.15)",
+              tension: 0.3,
+              spanGaps: true,
+              yAxisID: "y"
+            },
+            {
+              label: "Fanatics In Carts (Right Axis)",
+              data: labels.map(d => dateMap[d].in_carts_badges),
+              borderColor: "#fbbf24",
+              backgroundColor: "rgba(251,191,36,0.15)",
+              tension: 0.3,
+              spanGaps: true,
+              yAxisID: "y1"
+            }
           ]
         },
         options: {
-          responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
-          plugins: { legend: { labels: { color: "#cbd5e1", font: { size: 12 } } } },
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { labels: { color: "#cbd5e1", font: { size: 12 } } }
+          },
           scales: {
             x: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.1)" } },
-            y: { beginAtZero: true, ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.1)" } }
+            y: {
+              type: "linear",
+              position: "left",
+              beginAtZero: true,
+              title: { display: true, text: "News & Sold Today", color: "#94a3b8", font: { size: 11 } },
+              ticks: { color: "#94a3b8" },
+              grid: { color: "rgba(148,163,184,0.1)" }
+            },
+            y1: {
+              type: "linear",
+              position: "right",
+              beginAtZero: true,
+              title: { display: true, text: "In Carts", color: "#fbbf24", font: { size: 11 } },
+              ticks: { color: "#fbbf24" },
+              grid: { drawOnChartArea: false }
+            }
           }
         }
       });
@@ -444,24 +487,4 @@
     }
 
     async function loadLiveSignals() {
-      setStatus(true, "Loading latest signals from Supabase…");
-      const { data, error } = await supabaseClient
-        .from("oht_signals")
-        .select("*")
-        .order("recorded_at", { ascending: false })
-        .limit(500);
-
-      if (error) {
-        setStatus(false, `Error reading Supabase: ${error.message}`);
-        return;
-      }
-      allRows = data || [];
-      populateDropdowns(allRows);
-      applyFilters();
-      setStatus(true, allRows.length ? `Connected • Last updated ${formatDateTime(allRows[0].recorded_at)}` : "Connected • Waiting for first rows");
-    }
-
-    loadLiveSignals();
-  </script>
-</body>
-</html>
+      setStatus(true,
