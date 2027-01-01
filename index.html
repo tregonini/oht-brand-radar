@@ -212,27 +212,60 @@
         </button>
       </div>
 
+      <!-- Prominent Bank Statement & Treasury Strip -->
+      <section class="bg-gradient-to-r from-slate-900 via-slate-900 to-sky-950/50 border border-sky-500/40 rounded-xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <p class="text-xs uppercase tracking-wider text-sky-400 font-semibold">Treasury &amp; Bank Statement</p>
+            <p class="text-xs text-slate-400">Cash yield &amp; operating reserve snapshot</p>
+          </div>
+          <span class="text-xs text-slate-400" id="bm-bank-period">Latest statement</span>
+        </div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-slate-950/60 border border-slate-800 rounded-lg p-4">
+            <p class="text-xs text-slate-400 uppercase tracking-wide">APY</p>
+            <p class="text-3xl font-extrabold text-emerald-400 mt-1" id="bm-apy">—</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Annual Percentage Yield</p>
+          </div>
+          <div class="bg-slate-950/60 border border-slate-800 rounded-lg p-4">
+            <p class="text-xs text-slate-400 uppercase tracking-wide">Interest Rate</p>
+            <p class="text-3xl font-extrabold text-sky-400 mt-1" id="bm-rate">—</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Nominal account rate</p>
+          </div>
+          <div class="bg-slate-950/60 border border-slate-800 rounded-lg p-4">
+            <p class="text-xs text-slate-400 uppercase tracking-wide">Cash Balance</p>
+            <p class="text-2xl font-bold text-white mt-1.5" id="bm-cash">—</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Operating &amp; reserve accounts</p>
+          </div>
+          <div class="bg-slate-950/60 border border-slate-800 rounded-lg p-4">
+            <p class="text-xs text-slate-400 uppercase tracking-wide">YTD Interest Earned</p>
+            <p class="text-2xl font-bold text-amber-300 mt-1.5" id="bm-interest-ytd">—</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Non-royalty passive income</p>
+          </div>
+        </div>
+      </section>
+
       <!-- Pillar 1: Financial Health & Runway -->
       <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
           <p class="text-xs uppercase tracking-wider text-slate-400">Cash Reserve Runway</p>
           <p class="text-3xl font-bold mt-2 text-emerald-400" id="bm-reserve">—</p>
-          <p class="text-xs text-slate-500 mt-1">Months of operating reserves</p>
+          <p class="text-xs text-slate-500 mt-1">Target: ≥ 12 months</p>
         </div>
         <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
           <p class="text-xs uppercase tracking-wider text-slate-400">Program Efficiency</p>
           <p class="text-3xl font-bold mt-2 text-sky-400" id="bm-program">—</p>
-          <p class="text-xs text-slate-500 mt-1">Grants % of total expenses</p>
+          <p class="text-xs text-slate-500 mt-1">Target: ≥ 65% of expenses</p>
         </div>
         <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
           <p class="text-xs uppercase tracking-wider text-slate-400">Overhead Ratio</p>
           <p class="text-3xl font-bold mt-2 text-amber-400" id="bm-overhead">—</p>
-          <p class="text-xs text-slate-500 mt-1">Admin / ops % of expenses</p>
+          <p class="text-xs text-slate-500 mt-1">Target: ≤ 35% of expenses</p>
         </div>
         <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
           <p class="text-xs uppercase tracking-wider text-slate-400">50-State Coverage</p>
           <p class="text-3xl font-bold mt-2 text-white" id="bm-states">—</p>
-          <p class="text-xs text-slate-500 mt-1">States funded (9 target gaps)</p>
+          <p class="text-xs text-slate-500 mt-1">Target: 50 / 50 states</p>
         </div>
       </section>
 
@@ -271,25 +304,34 @@
         </div>
       </section>
 
-      <!-- Private Audit Table -->
+      <!-- Intuitive Board Scorecard with Trends & On-Track Status -->
       <section class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-        <div class="px-6 py-4 border-b border-slate-800">
-          <h3 class="text-base font-semibold">Board Metrics History</h3>
-          <p class="text-xs text-slate-400">RLS-protected rows from <code class="text-slate-300">oht_board_metrics</code></p>
+        <div class="px-6 py-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-semibold">Board Scorecard &amp; Trend Tracker</h3>
+            <p class="text-xs text-slate-400">Latest values vs. board targets &amp; prior period movement</p>
+          </div>
+          <div class="flex items-center gap-3 text-[11px]">
+            <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">On Track</span>
+            <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">Watch</span>
+            <span class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30">Off Track</span>
+          </div>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-sm text-left">
             <thead class="bg-slate-950/60 text-xs uppercase text-slate-400 border-b border-slate-800">
               <tr>
-                <th class="px-6 py-3">Period</th>
-                <th class="px-6 py-3">Pillar</th>
                 <th class="px-6 py-3">Metric</th>
-                <th class="px-6 py-3 text-right">Value</th>
-                <th class="px-6 py-3">Notes</th>
+                <th class="px-6 py-3">Pillar</th>
+                <th class="px-6 py-3 text-right">Current</th>
+                <th class="px-6 py-3 text-center">Trend</th>
+                <th class="px-6 py-3">Target</th>
+                <th class="px-6 py-3 text-center">Status</th>
+                <th class="px-6 py-3">Period</th>
               </tr>
             </thead>
             <tbody id="board-table-body" class="divide-y divide-slate-800/70">
-              <tr><td colspan="5" class="px-6 py-6 text-center text-slate-500">Loading private metrics…</td></tr>
+              <tr><td colspan="7" class="px-6 py-6 text-center text-slate-500">Loading scorecard…</td></tr>
             </tbody>
           </table>
         </div>
@@ -370,25 +412,44 @@
 
       if (error) {
         document.getElementById("board-table-body").innerHTML =
-          `<tr><td colspan="5" class="px-6 py-6 text-center text-rose-400">Error loading board metrics: ${error.message}</td></tr>`;
+          `<tr><td colspan="7" class="px-6 py-6 text-center text-rose-400">Error loading board metrics: ${error.message}</td></tr>`;
         return;
       }
 
       const rows = data || [];
-      const latest = (name) => {
-        const hit = rows.find(r => r.metric_name === name);
+      const latestRow = (name) => rows.find(r => r.metric_name === name) || null;
+      const latestVal = (name) => {
+        const hit = latestRow(name);
         return hit ? Number(hit.metric_value) : null;
       };
+      const prevVal = (name) => {
+        const matches = rows.filter(r => r.metric_name === name);
+        return matches.length > 1 ? Number(matches[1].metric_value) : null;
+      };
 
-      const reserve = latest("months_reserve");
-      const program = latest("program_efficiency_pct");
-      const overhead = latest("overhead_pct");
-      const states = latest("states_funded");
-      const royalty = latest("royalty_revenue_pct");
-      const nonRoyalty = latest("non_royalty_revenue_pct");
-      const shop = latest("online_shop_views");
-      const donate = latest("donate_now_views");
-      const social = latest("organic_social_visitors");
+      // Bank Statement / Treasury Strip
+      const apy = latestVal("bank_apy_pct");
+      const rate = latestVal("bank_interest_rate_pct");
+      const cash = latestVal("bank_cash_balance_usd");
+      const ytdInt = latestVal("ytd_interest_earned_usd");
+      const bankRow = latestRow("bank_apy_pct") || latestRow("bank_interest_rate_pct");
+
+      document.getElementById("bm-apy").textContent = apy !== null ? `${apy.toFixed(2)}%` : "—";
+      document.getElementById("bm-rate").textContent = rate !== null ? `${rate.toFixed(2)}%` : "—";
+      document.getElementById("bm-cash").textContent = cash !== null ? `$${cash.toLocaleString("en-US")}` : "—";
+      document.getElementById("bm-interest-ytd").textContent = ytdInt !== null ? `$${ytdInt.toLocaleString("en-US")}` : "—";
+      if (bankRow) document.getElementById("bm-bank-period").textContent = `As of ${bankRow.period_label}`;
+
+      // Financial Health & Runway KPIs
+      const reserve = latestVal("months_reserve");
+      const program = latestVal("program_efficiency_pct");
+      const overhead = latestVal("overhead_pct");
+      const states = latestVal("states_funded");
+      const royalty = latestVal("royalty_revenue_pct");
+      const nonRoyalty = latestVal("non_royalty_revenue_pct");
+      const shop = latestVal("online_shop_views");
+      const donate = latestVal("donate_now_views");
+      const social = latestVal("organic_social_visitors");
 
       document.getElementById("bm-reserve").textContent = reserve !== null ? `${reserve.toFixed(1)} mo` : "—";
       document.getElementById("bm-program").textContent = program !== null ? `${program.toFixed(1)}%` : "—";
@@ -406,14 +467,65 @@
       document.getElementById("bm-donate").textContent = donate !== null ? donate.toLocaleString("en-US") : "—";
       document.getElementById("bm-social").textContent = social !== null ? social.toLocaleString("en-US") : "—";
 
-      document.getElementById("board-table-body").innerHTML = rows.map(r => `
-        <tr class="hover:bg-slate-800/40 transition">
-          <td class="px-6 py-3 text-slate-300 whitespace-nowrap">${r.period_label}</td>
-          <td class="px-6 py-3"><span class="px-2 py-0.5 rounded bg-slate-800 text-xs text-slate-300">${r.pillar}</span></td>
-          <td class="px-6 py-3 text-slate-200">${r.metric_name}</td>
-          <td class="px-6 py-3 text-right font-mono font-semibold text-white">${r.metric_value}${r.unit === "pct" ? "%" : ""}</td>
-          <td class="px-6 py-3 text-xs text-slate-400">${r.notes || ""}</td>
-        </tr>`).join("");
+      // Human-readable metadata & target rules for the Scorecard
+      const metricMeta = {
+        bank_apy_pct:            { label: "Bank Account APY",           targetText: "≥ 3.50%",   good: v => v >= 3.5,   warn: v => v >= 2.5,   dir: "up",   fmt: v => `${v.toFixed(2)}%` },
+        bank_interest_rate_pct:  { label: "Bank Interest Rate",         targetText: "≥ 3.40%",   good: v => v >= 3.4,   warn: v => v >= 2.4,   dir: "up",   fmt: v => `${v.toFixed(2)}%` },
+        months_reserve:          { label: "Cash Reserve Runway",        targetText: "≥ 12 mo",   good: v => v >= 12,    warn: v => v >= 6,     dir: "up",   fmt: v => `${v.toFixed(1)} mo` },
+        program_efficiency_pct:  { label: "Program Efficiency Ratio",   targetText: "≥ 65%",     good: v => v >= 65,    warn: v => v >= 50,    dir: "up",   fmt: v => `${v.toFixed(1)}%` },
+        overhead_pct:            { label: "Overhead & Admin Ratio",     targetText: "≤ 35%",     good: v => v <= 35,    warn: v => v <= 50,    dir: "down", fmt: v => `${v.toFixed(1)}%` },
+        royalty_revenue_pct:     { label: "Royalty Share of Revenue",   targetText: "≤ 75%",     good: v => v <= 75,    warn: v => v <= 85,    dir: "down", fmt: v => `${v.toFixed(1)}%` },
+        non_royalty_revenue_pct: { label: "Non-Royalty Revenue Share",  targetText: "≥ 25%",     good: v => v >= 25,    warn: v => v >= 15,    dir: "up",   fmt: v => `${v.toFixed(1)}%` },
+        states_funded:           { label: "50-State Grant Coverage",    targetText: "50 states", good: v => v >= 45,    warn: v => v >= 40,    dir: "up",   fmt: v => `${v} / 50` },
+        online_shop_views:       { label: "Online Shop Views (Monthly)",targetText: "≥ 2,500",   good: v => v >= 2500,  warn: v => v >= 1800,  dir: "up",   fmt: v => v.toLocaleString("en-US") },
+        donate_now_views:        { label: "Donate Now Views (Monthly)", targetText: "≥ 200",     good: v => v >= 200,   warn: v => v >= 120,   dir: "up",   fmt: v => v.toLocaleString("en-US") }
+      };
+
+      const scorecardKeys = Object.keys(metricMeta);
+      const renderedRows = scorecardKeys.map(key => {
+        const hit = latestRow(key);
+        if (!hit) return "";
+        const m = metricMeta[key];
+        const cur = Number(hit.metric_value);
+        const prev = prevVal(key);
+
+        // Trend indicator vs prior period
+        let trendHtml = `<span class="text-slate-500 text-xs">— Base</span>`;
+        if (prev !== null) {
+          const delta = cur - prev;
+          const isPositiveMove = m.dir === "up" ? delta > 0 : delta < 0;
+          if (delta === 0) {
+            trendHtml = `<span class="text-slate-400 text-xs">→ Flat</span>`;
+          } else {
+            const arrow = delta > 0 ? "▲" : "▼";
+            const color = isPositiveMove ? "text-emerald-400" : "text-rose-400";
+            const formattedDelta = Math.abs(delta).toFixed(key.includes("pct") ? 1 : 0);
+            trendHtml = `<span class="${color} text-xs font-mono font-semibold">${arrow} ${formattedDelta}</span>`;
+          }
+        }
+
+        // Status badge
+        let badge = `<span class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30 text-xs font-medium">Off Track</span>`;
+        if (m.good(cur)) {
+          badge = `<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-xs font-medium">On Track</span>`;
+        } else if (m.warn(cur)) {
+          badge = `<span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-xs font-medium">Watch</span>`;
+        }
+
+        return `
+          <tr class="hover:bg-slate-800/40 transition">
+            <td class="px-6 py-3 font-medium text-slate-100">${m.label}</td>
+            <td class="px-6 py-3"><span class="px-2 py-0.5 rounded bg-slate-800 text-xs text-slate-300 capitalize">${hit.pillar.replace("_", " ")}</span></td>
+            <td class="px-6 py-3 text-right font-mono font-bold text-white">${m.fmt(cur)}</td>
+            <td class="px-6 py-3 text-center">${trendHtml}</td>
+            <td class="px-6 py-3 text-xs text-slate-400">${m.targetText}</td>
+            <td class="px-6 py-3 text-center">${badge}</td>
+            <td class="px-6 py-3 text-xs text-slate-400 whitespace-nowrap">${hit.period_label}</td>
+          </tr>`;
+      }).filter(Boolean).join("");
+
+      document.getElementById("board-table-body").innerHTML = renderedRows ||
+        `<tr><td colspan="7" class="px-6 py-6 text-center text-slate-500">No scorecard metrics found yet.</td></tr>`;
     }
 
     // ==================== PUBLIC BRAND RADAR LOGIC ====================
